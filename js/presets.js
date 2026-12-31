@@ -363,6 +363,107 @@
       musicTitle: 'Standby Radio • Mix',
       editionTag: '#042',
       chatTitle: 'STANDBY // INFO'
+    },
+    fgc: {
+      enabled: false,
+      presetMode: 'solo', // solo, versus
+      zOrder: 'behind-text', // behind-shapes, behind-text, between-text-3d, front
+      vsDivider: 'none', // none, slash, lightning, split-bar, ribbon
+      vsDividerColor: '#FF2A55',
+      vsBadgeText: 'VS',
+      vsBadgeShow: false,
+      stageBackdrop: 0.0,
+      audioReact: 0.35,
+      slots: [
+        {
+          enabled: true,
+          game: 'tekken8',
+          pack: 'full',
+          character: 'Kazuya Mishima',
+          codename: 'kaz',
+          skin: '0',
+          imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/tekken8/full/TK8_ch_kaz_icon_new_webp_0.png',
+          fallbackUrl: '',
+          customDataUrl: '',
+          eyesightX: 420,
+          eyesightY: 176,
+          useEyesight: true,
+          x: 74,
+          y: 54,
+          scale: 0.96,
+          rotation: 0,
+          flipX: false,
+          opacity: 1.0,
+          cropShape: 'none', // none, diagonal-slice, card-frame, circle, hex
+          bottomFade: 0.22,
+          frameBorder: 0,
+          frameColor: '#FF2A55',
+          brightness: 1.0,
+          contrast: 1.06,
+          saturate: 1.08,
+          hueRotate: 0,
+          duotone: 0.0,
+          duotoneColor: '#FF2A55',
+          rimLight: 0.45,
+          rimColor: '#FF2A55',
+          rimSize: 26,
+          shadowOpacity: 0.65,
+          shadowOffsetX: 14,
+          shadowOffsetY: 18,
+          outlineWidth: 0,
+          outlineColor: '#FFFFFF',
+          motion: 'breathe', // none, breathe, float, slide-drift, fighting-stance, glitch-step, zoom-pulse
+          motionSpeed: 1.0,
+          motionAmp: 1.0,
+          showNameplate: false,
+          nameplateLabel: 'KAZUYA',
+          nameplateSub: 'P1 // TEKKEN 8'
+        },
+        {
+          enabled: false,
+          game: 'tekken8',
+          pack: 'full',
+          character: 'Jin Kazama',
+          codename: 'jin',
+          skin: '0',
+          imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/tekken8/full/TK8_ch_jin_icon_new_webp_0.png',
+          fallbackUrl: '',
+          customDataUrl: '',
+          eyesightX: 480,
+          eyesightY: 152,
+          useEyesight: true,
+          x: 24,
+          y: 54,
+          scale: 0.96,
+          rotation: 0,
+          flipX: true,
+          opacity: 1.0,
+          cropShape: 'none',
+          bottomFade: 0.22,
+          frameBorder: 0,
+          frameColor: '#00E5FF',
+          brightness: 1.0,
+          contrast: 1.06,
+          saturate: 1.08,
+          hueRotate: 0,
+          duotone: 0.0,
+          duotoneColor: '#00E5FF',
+          rimLight: 0.45,
+          rimColor: '#00E5FF',
+          rimSize: 26,
+          shadowOpacity: 0.65,
+          shadowOffsetX: -14,
+          shadowOffsetY: 18,
+          outlineWidth: 0,
+          outlineColor: '#FFFFFF',
+          motion: 'breathe',
+          motionSpeed: 1.0,
+          motionAmp: 1.0,
+          showNameplate: false,
+          nameplateLabel: 'JIN',
+          nameplateSub: 'P2 // TEKKEN 8'
+        }
+      ]
     }
   };
 
@@ -2012,6 +2113,675 @@
           chatTitle: 'LIVE INFO // PANEL'
         }
       }
+    },
+
+    // ========================================================
+    // FGC DEDICATED SERIES — TSH LIVE RENDERS (T8, SF6, CotW, 2XKO)
+    // ========================================================
+    {
+      id: 'fgc-tekken8-iron',
+      name: 'Tekken 8: Iron Fist Standby',
+      category: 'Fighting',
+      tag: 'TEKKEN 8 • TSH',
+      tags: ['FGC', 'TSH Renders', 'Tekken 8', 'Cyber / Neon'],
+      description: 'Official Tekken 8 TSH character render (Kazuya) with crimson electric aura, sparks, kinetic title, and tournament countdown.',
+      patch: {
+        meta: { presetId: 'fgc-tekken8-iron', name: 'Tekken 8: Iron Fist Standby', fpsLimit: 60, speedGlobal: 1.05, seed: 8001 },
+        palette: { bg: '#09070D', bg2: '#230816', colors: ['#E51937', '#FF6B00', '#00D4FF', '#FFD166', '#FFFFFF'], text: '#FFFFFF', accent: '#E51937' },
+        background: { mode: 'stripes', angle: -24, animate: true, speed: 0.75, intensity: 0.85, gridScale: 56 },
+        layer1: { enabled: true, type: 'shards', count: 22, scale: 1.1, scaleVar: 0.55, speed: 1.2, motion: 'swarm', strokeWidth: 2, opacity: 0.72, blendMode: 'lighter' },
+        layer2: { enabled: true, type: 'sparks', count: 44, scale: 1.05, scaleVar: 0.5, speed: 1.5, motion: 'rise', opacity: 0.82, blendMode: 'lighter' },
+        typography: { title: 'TEKKEN 8\nSTARTING SOON', subtitle: 'IRON FIST TOURNAMENT STANDBY', uppercase: true, fontFamily: 'Teko', secondaryFont: 'Chakra Petch', size: 220, scaleX: 1.0, scaleY: 1.08, letterSpacing: 6, lineHeight: 0.84, offsetX: -290, offsetY: -10, fillMode: 'gradient', textColor: '#FFFFFF', textColor2: '#FF4D6D', strokeWidth: 6, strokeColor: '#09070D', shadowType: 'hard', shadowDepth: 14, shadowColor: '#E51937', animation: 'breathe', animSpeed: 0.9, animAmount: 0.35 },
+        standby: { badgeEnabled: true, badgeText: 'T8', badgeStyle: 'hex', badgePosition: 'top-left', countdownEnabled: true, countdownSeconds: 300, countdownPrefix: 'NEXT SET IN', countdownStyle: 'tactical', countdownPosition: 'bottom-left', statusEnabled: true, statusText: 'TEKKEN 8 • LIVE TOURNAMENT STREAM', statusPosition: 'top-right', tickerEnabled: true, tickerText: 'THE KING OF IRON FIST TOURNAMENT  •  FT2 POOLS  •  GET READY FOR THE NEXT BATTLE  •  ', tickerPosition: 'bottom', tickerSpeed: 1.15, hudOverlay: 'tactical', hudOpacity: 0.65 },
+        fx: { grainAmount: 0.16, chromaticAmount: 0.22, bloomAmount: 0.26, vignetteAmount: 0.38, vignetteColor: '#050208', contrast: 1.12, saturation: 1.18 },
+        fgc: {
+          enabled: true,
+          presetMode: 'solo',
+          zOrder: 'behind-text',
+          stageBackdrop: 0.2,
+          audioReact: 0.45,
+          slots: [
+            {
+              enabled: true,
+              game: 'tekken8',
+              pack: 'full',
+              character: 'Kazuya Mishima',
+              codename: 'kaz',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/tekken8/full/TK8_ch_kaz_icon_new_webp_0.png',
+              eyesightX: 420,
+              eyesightY: 176,
+              useEyesight: true,
+              x: 73,
+              y: 55,
+              scale: 1.06,
+              flipX: false,
+              cropShape: 'none',
+              bottomFade: 0.26,
+              rimLight: 0.72,
+              rimColor: '#E51937',
+              rimSize: 34,
+              shadowOpacity: 0.75,
+              motion: 'fighting-stance',
+              motionSpeed: 0.85,
+              motionAmp: 0.85,
+              showNameplate: true,
+              nameplateLabel: 'KAZUYA MISHIMA',
+              nameplateSub: 'TEKKEN 8 // MAIN STAGE'
+            },
+            { enabled: false }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-tekken8-vs',
+      name: 'Tekken 8: Main Event VS',
+      category: 'Fighting',
+      tag: 'T8 VS • TSH',
+      tags: ['FGC', 'TSH Renders', 'Tekken 8', 'VS Matchup', 'Tactical / HUD'],
+      description: 'Two-fighter VS Standby screen (Kazuya vs Jin) with diagonal lightning clash, VS emblem, and animated nameplates.',
+      patch: {
+        meta: { presetId: 'fgc-tekken8-vs', name: 'Tekken 8: Main Event VS', fpsLimit: 60, speedGlobal: 1.1, seed: 8008 },
+        palette: { bg: '#080810', bg2: '#1C0A1C', colors: ['#E51937', '#00D9FF', '#FFB800', '#FFFFFF', '#7B2CBF'], text: '#FFFFFF', accent: '#FFB800' },
+        background: { mode: 'split', angle: -16, animate: true, speed: 0.8, intensity: 0.9, gridScale: 52 },
+        layer1: { enabled: true, type: 'bolts', count: 12, scale: 1.1, scaleVar: 0.45, speed: 1.5, motion: 'swarm', strokeWidth: 3, opacity: 0.75, blendMode: 'lighter' },
+        layer2: { enabled: true, type: 'sparks', count: 40, scale: 0.95, scaleVar: 0.5, speed: 1.4, motion: 'rise', opacity: 0.72, blendMode: 'lighter' },
+        typography: { title: 'UP NEXT', subtitle: 'TOP 8 WINNERS FINALS • FT3', uppercase: true, fontFamily: 'Archivo Black', secondaryFont: 'JetBrains Mono', size: 126, scaleX: 1.04, scaleY: 1.0, letterSpacing: 10, lineHeight: 0.92, offsetX: 0, offsetY: -395, fillMode: 'solid', textColor: '#FFFFFF', strokeWidth: 5, strokeColor: '#080810', shadowType: 'hard', shadowDepth: 10, shadowColor: '#E51937', animation: 'breathe', animSpeed: 0.9, animAmount: 0.25 },
+        standby: { badgeEnabled: false, countdownEnabled: true, countdownSeconds: 180, countdownPrefix: 'MATCH STARTS IN', countdownStyle: 'arcade', countdownPosition: 'bottom-center', statusEnabled: false, tickerEnabled: false, hudOverlay: 'arcade', hudOpacity: 0.65 },
+        fx: { grainAmount: 0.14, chromaticAmount: 0.2, bloomAmount: 0.28, vignetteAmount: 0.35, vignetteColor: '#04040A', contrast: 1.12, saturation: 1.18 },
+        fgc: {
+          enabled: true,
+          presetMode: 'versus',
+          zOrder: 'behind-text',
+          vsDivider: 'lightning',
+          vsDividerColor: '#FFB800',
+          vsBadgeText: 'VS',
+          vsBadgeShow: true,
+          stageBackdrop: 0.28,
+          audioReact: 0.5,
+          slots: [
+            {
+              enabled: true,
+              game: 'tekken8',
+              pack: 'full',
+              character: 'Kazuya Mishima',
+              codename: 'kaz',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/tekken8/full/TK8_ch_kaz_icon_new_webp_0.png',
+              eyesightX: 420,
+              eyesightY: 176,
+              useEyesight: true,
+              x: 24,
+              y: 56,
+              scale: 0.98,
+              flipX: true,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.18,
+              frameBorder: 5,
+              frameColor: '#E51937',
+              rimLight: 0.7,
+              rimColor: '#E51937',
+              rimSize: 28,
+              motion: 'breathe',
+              motionSpeed: 1.0,
+              showNameplate: true,
+              nameplateLabel: 'PLAYER 1',
+              nameplateSub: 'KAZUYA • TEKKEN 8'
+            },
+            {
+              enabled: true,
+              game: 'tekken8',
+              pack: 'full',
+              character: 'Jin Kazama',
+              codename: 'jin',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/tekken8/full/TK8_ch_jin_icon_new_webp_0.png',
+              eyesightX: 480,
+              eyesightY: 152,
+              useEyesight: true,
+              x: 76,
+              y: 56,
+              scale: 0.98,
+              flipX: false,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.18,
+              frameBorder: 5,
+              frameColor: '#00D9FF',
+              rimLight: 0.7,
+              rimColor: '#00D9FF',
+              rimSize: 28,
+              motion: 'breathe',
+              motionSpeed: 1.0,
+              showNameplate: true,
+              nameplateLabel: 'PLAYER 2',
+              nameplateSub: 'JIN • TEKKEN 8'
+            }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-sf6-drive',
+      name: 'SF6: Drive Impact Graffiti',
+      category: 'Fighting',
+      tag: 'SF6 • TSH',
+      tags: ['FGC', 'TSH Renders', 'SF6', 'Street / Graffiti', 'Cyber / Neon'],
+      description: 'Street Fighter 6 neon paint splatters, crisp white sticker cutout on Chun-Li TSH render, and Metro City street type.',
+      patch: {
+        meta: { presetId: 'fgc-sf6-drive', name: 'SF6: Drive Impact Graffiti', fpsLimit: 60, speedGlobal: 1.05, seed: 6006 },
+        palette: { bg: '#0E0B1A', bg2: '#23103A', colors: ['#FF2D95', '#00F0FF', '#FFE600', '#A855F7', '#FFFFFF'], text: '#FFFFFF', accent: '#FFE600' },
+        background: { mode: 'split', angle: -18, animate: true, speed: 0.7, intensity: 0.92, gridScale: 54 },
+        layer1: { enabled: true, type: 'splatter', count: 22, scale: 1.32, scaleVar: 0.52, speed: 0.85, motion: 'pulse', softness: 0.15, opacity: 0.88, blendMode: 'source-over' },
+        layer2: { enabled: true, type: 'halftone', count: 14, scale: 1.25, scaleVar: 0.4, speed: 0.5, motion: 'drift', opacity: 0.45, blendMode: 'screen' },
+        typography: { title: 'STREET\nFIGHTER 6', subtitle: 'DRIVE IMPACT // STARTING SOON', uppercase: true, fontFamily: 'Permanent Marker', secondaryFont: 'Chakra Petch', size: 185, scaleX: 1.0, scaleY: 1.05, letterSpacing: 4, lineHeight: 0.9, offsetX: -300, offsetY: -20, fillMode: 'gradient', textColor: '#FFE600', textColor2: '#FF2D95', strokeWidth: 9, strokeColor: '#0E0B1A', shadowType: 'hard', shadowDepth: 14, shadowColor: '#00F0FF', animation: 'tilt', animSpeed: 0.95, animAmount: 0.35 },
+        standby: { badgeEnabled: true, badgeText: 'SF6', badgeStyle: 'solid-pill', badgePosition: 'top-left', countdownEnabled: true, countdownSeconds: 300, countdownPrefix: 'DRIVE GAUGE READY', countdownStyle: 'pill', countdownPosition: 'bottom-left', statusEnabled: true, statusText: 'METRO CITY • RANKED & LOBBIES', statusPosition: 'top-right', tickerEnabled: true, tickerText: 'HERE COMES A NEW CHALLENGER  ✦  STREET FIGHTER 6  ✦  DRIVE PARRY  ✦  STARTING SOON  ✦  ', tickerPosition: 'bottom', tickerSpeed: 1.2, hudOverlay: 'none' },
+        fx: { grainAmount: 0.2, halftoneAmount: 0.18, halftoneSize: 7, chromaticAmount: 0.18, bloomAmount: 0.22, vignetteAmount: 0.3, vignetteColor: '#070410', contrast: 1.12, saturation: 1.24 },
+        fgc: {
+          enabled: true,
+          presetMode: 'solo',
+          zOrder: 'behind-text',
+          stageBackdrop: 0.12,
+          audioReact: 0.55,
+          slots: [
+            {
+              enabled: true,
+              game: 'sf6',
+              pack: 'full',
+              character: 'Chun-Li',
+              codename: 'ChunLi',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/sf6/full/file_ChunLi_0.png',
+              eyesightX: 516,
+              eyesightY: 427,
+              useEyesight: true,
+              x: 72,
+              y: 55,
+              scale: 1.05,
+              flipX: false,
+              cropShape: 'none',
+              bottomFade: 0.22,
+              rimLight: 0.65,
+              rimColor: '#00F0FF',
+              rimSize: 30,
+              outlineWidth: 7,
+              outlineColor: '#FFFFFF',
+              shadowOpacity: 0.72,
+              motion: 'float',
+              motionSpeed: 0.9,
+              motionAmp: 0.85,
+              showNameplate: true,
+              nameplateLabel: 'CHUN-LI',
+              nameplateSub: 'SF6 // METRO CITY'
+            },
+            { enabled: false }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-sf6-versus',
+      name: 'SF6: New Challenger VS',
+      category: 'Fighting',
+      tag: 'SF6 VS • TSH',
+      tags: ['FGC', 'TSH Renders', 'SF6', 'VS Matchup', 'Street / Graffiti'],
+      description: 'Classic Ryu vs Ken SF6 graffiti battle standby with neon slash divider, sticker outlines, and arcade ticker.',
+      patch: {
+        meta: { presetId: 'fgc-sf6-versus', name: 'SF6: New Challenger VS', fpsLimit: 60, speedGlobal: 1.08, seed: 6066 },
+        palette: { bg: '#0C0918', bg2: '#1F0C2E', colors: ['#FF2D95', '#00F0FF', '#FFE600', '#FF5500', '#FFFFFF'], text: '#FFFFFF', accent: '#FF2D95' },
+        background: { mode: 'sunburst', angle: 0, animate: true, speed: 0.55, intensity: 0.72, gridScale: 42 },
+        layer1: { enabled: true, type: 'splatter', count: 16, scale: 1.25, scaleVar: 0.5, speed: 0.8, motion: 'pulse', opacity: 0.68, blendMode: 'screen' },
+        layer2: { enabled: true, type: 'sparks', count: 36, scale: 1.0, scaleVar: 0.5, speed: 1.35, motion: 'rise', opacity: 0.75, blendMode: 'lighter' },
+        typography: { title: 'NEW CHALLENGER', subtitle: 'STREET FIGHTER 6 • MATCH STANDBY', uppercase: true, fontFamily: 'Bangers', secondaryFont: 'Chakra Petch', size: 138, scaleX: 1.04, scaleY: 1.0, letterSpacing: 6, lineHeight: 0.9, offsetX: 0, offsetY: -395, fillMode: 'gradient', textColor: '#FFE600', textColor2: '#FF2D95', strokeWidth: 8, strokeColor: '#0C0918', shadowType: 'hard', shadowDepth: 10, shadowColor: '#00F0FF', animation: 'bounce', animSpeed: 0.8, animAmount: 0.28 },
+        standby: { badgeEnabled: false, countdownEnabled: true, countdownSeconds: 180, countdownPrefix: 'ROUND 1 IN', countdownStyle: 'pill', countdownPosition: 'bottom-center', statusEnabled: false, tickerEnabled: false, hudOverlay: 'none' },
+        fx: { grainAmount: 0.16, halftoneAmount: 0.16, halftoneSize: 8, chromaticAmount: 0.18, bloomAmount: 0.22, vignetteAmount: 0.34, vignetteColor: '#06030D', contrast: 1.12, saturation: 1.22 },
+        fgc: {
+          enabled: true,
+          presetMode: 'versus',
+          zOrder: 'behind-text',
+          vsDivider: 'slash',
+          vsDividerColor: '#FFE600',
+          vsBadgeText: 'VS',
+          vsBadgeShow: true,
+          stageBackdrop: 0.25,
+          audioReact: 0.5,
+          slots: [
+            {
+              enabled: true,
+              game: 'sf6',
+              pack: 'full',
+              character: 'Ryu',
+              codename: 'Ryu',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/sf6/full/file_Ryu_0.png',
+              eyesightX: 538,
+              eyesightY: 226,
+              useEyesight: true,
+              x: 24,
+              y: 56,
+              scale: 0.96,
+              flipX: false,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.16,
+              frameBorder: 6,
+              frameColor: '#00F0FF',
+              rimLight: 0.65,
+              rimColor: '#00F0FF',
+              rimSize: 26,
+              outlineWidth: 5,
+              outlineColor: '#FFFFFF',
+              motion: 'fighting-stance',
+              motionSpeed: 0.85,
+              showNameplate: true,
+              nameplateLabel: 'RYU',
+              nameplateSub: 'P1 // WORLD WARRIOR'
+            },
+            {
+              enabled: true,
+              game: 'sf6',
+              pack: 'full',
+              character: 'Ken',
+              codename: 'Ken',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/sf6/full/file_Ken_0.png',
+              eyesightX: 692,
+              eyesightY: 317,
+              useEyesight: true,
+              x: 76,
+              y: 56,
+              scale: 0.96,
+              flipX: true,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.16,
+              frameBorder: 6,
+              frameColor: '#FF2D95',
+              rimLight: 0.65,
+              rimColor: '#FF2D95',
+              rimSize: 26,
+              outlineWidth: 5,
+              outlineColor: '#FFFFFF',
+              motion: 'fighting-stance',
+              motionSpeed: 0.85,
+              showNameplate: true,
+              nameplateLabel: 'KEN',
+              nameplateSub: 'P2 // FLAME MASTER'
+            }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-cotw-wolves',
+      name: 'CotW: South Town Comic',
+      category: 'Fighting',
+      tag: 'COTW • TSH',
+      tags: ['FGC', 'TSH Renders', 'CotW', 'Street / Graffiti', 'Retro / CRT'],
+      description: 'Fatal Fury: City of the Wolves comic-book halftone aesthetic with Rock Howard TSH render, SNK gold/crimson palette, and bold ink outline.',
+      patch: {
+        meta: { presetId: 'fgc-cotw-wolves', name: 'CotW: South Town Comic', fpsLimit: 24, speedGlobal: 1.0, seed: 1999 },
+        palette: { bg: '#16110E', bg2: '#3B1410', colors: ['#FFB800', '#FF3B1F', '#FFF6D6', '#00B4D8', '#111111'], text: '#FFF6D6', accent: '#FFB800' },
+        background: { mode: 'halftone', angle: 28, animate: true, speed: 0.45, intensity: 0.85, gridScale: 36 },
+        layer1: { enabled: true, type: 'chevrons', count: 14, scale: 1.3, scaleVar: 0.35, speed: 1.0, motion: 'drift', strokeWidth: 5, opacity: 0.68, blendMode: 'source-over' },
+        layer2: { enabled: true, type: 'stars', count: 14, scale: 1.05, scaleVar: 0.5, speed: 0.75, motion: 'spin', opacity: 0.75, blendMode: 'source-over' },
+        typography: { title: 'CITY OF\nTHE WOLVES', subtitle: 'FATAL FURY // REV IT UP STANDBY', uppercase: true, fontFamily: 'Bangers', secondaryFont: 'Russo One', size: 200, scaleX: 1.02, scaleY: 1.06, letterSpacing: 5, lineHeight: 0.88, offsetX: -300, offsetY: -10, fillMode: 'gradient', textColor: '#FFB800', textColor2: '#FF3B1F', strokeWidth: 10, strokeColor: '#111111', shadowType: 'hard', shadowDepth: 16, shadowColor: '#111111', animation: 'stutter', animSpeed: 0.85, animAmount: 0.3 },
+        standby: { badgeEnabled: true, badgeText: 'REV', badgeStyle: 'stamp', badgePosition: 'top-left', countdownEnabled: true, countdownSeconds: 300, countdownPrefix: 'SOUTH TOWN LIVE IN', countdownStyle: 'arcade', countdownPosition: 'bottom-left', statusEnabled: true, statusText: 'FATAL FURY: COTW • SNK ARCADE', statusPosition: 'top-right', tickerEnabled: true, tickerText: 'REV IT UP!  ★  FATAL FURY: CITY OF THE WOLVES  ★  SOUTH TOWN TOURNAMENT  ★  STANDBY  ★  ', tickerPosition: 'bottom', tickerSpeed: 1.1, hudOverlay: 'zine', hudOpacity: 0.55 },
+        fx: { grainAmount: 0.3, halftoneAmount: 0.24, halftoneSize: 7, chromaticAmount: 0.14, bloomAmount: 0.18, vignetteAmount: 0.32, vignetteColor: '#0A0604', contrast: 1.15, saturation: 1.2 },
+        fgc: {
+          enabled: true,
+          presetMode: 'solo',
+          zOrder: 'behind-text',
+          stageBackdrop: 0.15,
+          audioReact: 0.45,
+          slots: [
+            {
+              enabled: true,
+              game: 'ffcotw',
+              pack: 'full',
+              character: 'Rock Howard',
+              codename: 'Rock',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/ffcotw/full/file_Rock_0.png',
+              eyesightX: 1457,
+              eyesightY: 437,
+              useEyesight: true,
+              x: 73,
+              y: 55,
+              scale: 1.1,
+              flipX: false,
+              cropShape: 'none',
+              bottomFade: 0.2,
+              rimLight: 0.72,
+              rimColor: '#FFB800',
+              rimSize: 30,
+              outlineWidth: 8,
+              outlineColor: '#FFF6D6',
+              shadowOpacity: 0.8,
+              motion: 'breathe',
+              motionSpeed: 0.95,
+              showNameplate: true,
+              nameplateLabel: 'ROCK HOWARD',
+              nameplateSub: 'FATAL FURY: COTW // REV'
+            },
+            { enabled: false }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-cotw-rev',
+      name: 'CotW: Wolves Clash VS',
+      category: 'Fighting',
+      tag: 'COTW VS • TSH',
+      tags: ['FGC', 'TSH Renders', 'CotW', 'VS Matchup', 'Retro / CRT'],
+      description: 'Terry Bogard vs Rock Howard legacy showdown with comic panels, REV Overdrive ribbon, and fiery rim lighting.',
+      patch: {
+        meta: { presetId: 'fgc-cotw-rev', name: 'CotW: Wolves Clash VS', fpsLimit: 60, speedGlobal: 1.05, seed: 1995 },
+        palette: { bg: '#120C0A', bg2: '#33120B', colors: ['#FF3B1F', '#FFB800', '#00D4FF', '#FFF6D6', '#16110E'], text: '#FFF6D6', accent: '#FF3B1F' },
+        background: { mode: 'stripes', angle: -22, animate: true, speed: 0.7, intensity: 0.82, gridScale: 52 },
+        layer1: { enabled: true, type: 'sparks', count: 48, scale: 1.1, scaleVar: 0.55, speed: 1.5, motion: 'rise', opacity: 0.82, blendMode: 'lighter' },
+        layer2: { enabled: true, type: 'shards', count: 16, scale: 1.0, scaleVar: 0.45, speed: 1.1, motion: 'swarm', opacity: 0.55, blendMode: 'screen' },
+        typography: { title: 'REV IT UP!', subtitle: 'FATAL FURY: CITY OF THE WOLVES', uppercase: true, fontFamily: 'Russo One', secondaryFont: 'JetBrains Mono', size: 126, scaleX: 1.05, scaleY: 1.0, letterSpacing: 6, lineHeight: 0.92, offsetX: 0, offsetY: -395, fillMode: 'gradient', textColor: '#FFB800', textColor2: '#FF3B1F', strokeWidth: 7, strokeColor: '#120C0A', shadowType: 'hard', shadowDepth: 10, shadowColor: '#000000', animation: 'breathe', animSpeed: 0.9, animAmount: 0.25 },
+        standby: { badgeEnabled: false, countdownEnabled: true, countdownSeconds: 180, countdownPrefix: 'NEXT SET', countdownStyle: 'arcade', countdownPosition: 'bottom-center', statusEnabled: false, tickerEnabled: false, hudOverlay: 'arcade', hudOpacity: 0.6 },
+        fx: { grainAmount: 0.2, halftoneAmount: 0.18, halftoneSize: 7, chromaticAmount: 0.16, bloomAmount: 0.26, vignetteAmount: 0.34, vignetteColor: '#080402', contrast: 1.14, saturation: 1.2 },
+        fgc: {
+          enabled: true,
+          presetMode: 'versus',
+          zOrder: 'behind-text',
+          vsDivider: 'ribbon',
+          vsDividerColor: '#FFB800',
+          vsBadgeText: 'VS',
+          vsBadgeShow: true,
+          stageBackdrop: 0.26,
+          audioReact: 0.5,
+          slots: [
+            {
+              enabled: true,
+              game: 'ffcotw',
+              pack: 'full',
+              character: 'Terry Bogard',
+              codename: 'Terry',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/ffcotw/full/file_Terry_0.png',
+              eyesightX: 1029,
+              eyesightY: 211,
+              useEyesight: true,
+              x: 24,
+              y: 56,
+              scale: 1.0,
+              flipX: false,
+              cropShape: 'card-frame',
+              bottomFade: 0.16,
+              frameBorder: 6,
+              frameColor: '#FF3B1F',
+              rimLight: 0.7,
+              rimColor: '#FF3B1F',
+              rimSize: 28,
+              outlineWidth: 5,
+              outlineColor: '#FFF6D6',
+              motion: 'fighting-stance',
+              motionSpeed: 0.9,
+              showNameplate: true,
+              nameplateLabel: 'TERRY BOGARD',
+              nameplateSub: 'P1 // LEGENDARY WOLF'
+            },
+            {
+              enabled: true,
+              game: 'ffcotw',
+              pack: 'full',
+              character: 'Rock Howard',
+              codename: 'Rock',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/ffcotw/full/file_Rock_0.png',
+              eyesightX: 1457,
+              eyesightY: 437,
+              useEyesight: true,
+              x: 76,
+              y: 56,
+              scale: 1.0,
+              flipX: true,
+              cropShape: 'card-frame',
+              bottomFade: 0.16,
+              frameBorder: 6,
+              frameColor: '#FFB800',
+              rimLight: 0.7,
+              rimColor: '#FFB800',
+              rimSize: 28,
+              outlineWidth: 5,
+              outlineColor: '#FFF6D6',
+              motion: 'fighting-stance',
+              motionSpeed: 0.9,
+              showNameplate: true,
+              nameplateLabel: 'ROCK HOWARD',
+              nameplateSub: 'P2 // NEXT GENERATION'
+            }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-2xko-tag',
+      name: '2XKO: Duo Tag Overdrive',
+      category: 'Fighting',
+      tag: '2XKO TAG • TSH',
+      tags: ['FGC', 'TSH Renders', '2XKO', 'VS Matchup', 'Street / Graffiti', 'Cyber / Neon'],
+      description: 'Signature 2XKO acid-lime & obsidian duo tag aesthetic with Ekko + Ahri TSH renders, crisp comic cutouts, and kinetic slash.',
+      patch: {
+        meta: { presetId: 'fgc-2xko-tag', name: '2XKO: Duo Tag Overdrive', fpsLimit: 60, speedGlobal: 1.08, seed: 2026 },
+        palette: { bg: '#0B0D12', bg2: '#181E2B', colors: ['#B8FF00', '#00F5D4', '#FF2E93', '#7B2CBF', '#FFFFFF'], text: '#FFFFFF', accent: '#B8FF00' },
+        background: { mode: 'split', angle: -24, animate: true, speed: 0.75, intensity: 0.9, gridScale: 48 },
+        layer1: { enabled: true, type: 'chevrons', count: 16, scale: 1.25, scaleVar: 0.4, speed: 1.15, motion: 'drift', strokeWidth: 4, opacity: 0.65, blendMode: 'lighter' },
+        layer2: { enabled: true, type: 'shards', count: 20, scale: 1.0, scaleVar: 0.5, speed: 1.2, motion: 'swarm', opacity: 0.6, blendMode: 'screen' },
+        typography: { title: '2XKO\nTAG LIVE', subtitle: 'DUO FUSE STANDBY • RUNETERRA', uppercase: true, fontFamily: 'Archivo Black', secondaryFont: 'JetBrains Mono', size: 152, scaleX: 1.04, scaleY: 0.96, letterSpacing: 6, lineHeight: 0.88, offsetX: 0, offsetY: -365, fillMode: 'solid', textColor: '#B8FF00', strokeWidth: 8, strokeColor: '#0B0D12', shadowType: 'hard', shadowDepth: 12, shadowColor: '#FF2E93', animation: 'slice', animSpeed: 0.95, animAmount: 0.3 },
+        standby: { badgeEnabled: true, badgeText: '2X', badgeStyle: 'solid-pill', badgePosition: 'top-left', countdownEnabled: true, countdownSeconds: 300, countdownPrefix: 'TAG IN', countdownStyle: 'tactical', countdownPosition: 'bottom-center', statusEnabled: true, statusText: '2XKO // DOUBLE DOWN FUSE', statusPosition: 'top-right', tickerEnabled: true, tickerText: '2XKO DUO PLAY  ///  HANDSHAKE TAG  ///  FURY BREAK  ///  STARTING SOON  ///  ', tickerPosition: 'bottom', tickerSpeed: 1.25, hudOverlay: 'tactical', hudOpacity: 0.55 },
+        fx: { grainAmount: 0.14, chromaticAmount: 0.18, bloomAmount: 0.24, vignetteAmount: 0.3, vignetteColor: '#05060A', contrast: 1.12, saturation: 1.2 },
+        fgc: {
+          enabled: true,
+          presetMode: 'versus',
+          zOrder: 'behind-text',
+          vsDivider: 'slash',
+          vsDividerColor: '#B8FF00',
+          vsBadgeText: '2X',
+          vsBadgeShow: true,
+          stageBackdrop: 0.22,
+          audioReact: 0.55,
+          slots: [
+            {
+              enabled: true,
+              game: 'riotpl',
+              pack: 'full',
+              character: 'Ekko',
+              codename: 'Ekko',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/riotpl/full/file_Ekko_0.png',
+              eyesightX: 1953,
+              eyesightY: 524,
+              useEyesight: true,
+              x: 24,
+              y: 57,
+              scale: 1.02,
+              flipX: false,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.18,
+              frameBorder: 6,
+              frameColor: '#B8FF00',
+              rimLight: 0.72,
+              rimColor: '#B8FF00',
+              rimSize: 28,
+              outlineWidth: 7,
+              outlineColor: '#FFFFFF',
+              motion: 'float',
+              motionSpeed: 1.0,
+              showNameplate: true,
+              nameplateLabel: 'EKKO',
+              nameplateSub: 'POINT // 2XKO'
+            },
+            {
+              enabled: true,
+              game: 'riotpl',
+              pack: 'full',
+              character: 'Ahri',
+              codename: 'Ahri',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/riotpl/full/file_Ahri_0.png',
+              eyesightX: 1519,
+              eyesightY: 541,
+              useEyesight: true,
+              x: 76,
+              y: 57,
+              scale: 1.02,
+              flipX: true,
+              cropShape: 'diagonal-slice',
+              bottomFade: 0.18,
+              frameBorder: 6,
+              frameColor: '#FF2E93',
+              rimLight: 0.72,
+              rimColor: '#FF2E93',
+              rimSize: 28,
+              outlineWidth: 7,
+              outlineColor: '#FFFFFF',
+              motion: 'float',
+              motionSpeed: 1.0,
+              showNameplate: true,
+              nameplateLabel: 'AHRI',
+              nameplateSub: 'ASSIST // 2XKO'
+            }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fgc-2xko-broadcast',
+      name: '2XKO: Runeterra Broadcast Frame',
+      category: 'Broadcast Layouts',
+      tag: '2XKO FRAME • TSH',
+      tags: ['FGC', 'TSH Renders', '2XKO', 'Broadcast Frame', 'Cyber / Neon'],
+      description: 'Clean Arcade Kiosk Broadcast Layout powered by 2XKO Jinx TSH render on stage + empty open side panel for OBS.',
+      patch: {
+        meta: { presetId: 'fgc-2xko-broadcast', name: '2XKO: Runeterra Broadcast Frame', fpsLimit: 60, speedGlobal: 1.0, seed: 2029 },
+        palette: { bg: '#0B0C14', bg2: '#1C1430', colors: ['#B8FF00', '#FF2E93', '#00F5D4', '#A855F7', '#FFFFFF'], text: '#FFFFFF', accent: '#B8FF00' },
+        background: { mode: 'grid', angle: 0, animate: true, speed: 0.5, intensity: 0.65, gridScale: 52 },
+        layer1: { enabled: true, type: 'splatter', count: 14, scale: 1.15, scaleVar: 0.45, speed: 0.7, motion: 'pulse', opacity: 0.72, blendMode: 'screen' },
+        layer2: { enabled: false },
+        typography: { title: '2XKO\nSTARTING', subtitle: 'LOBBY & RANKED SETS', uppercase: true, fontFamily: 'Archivo Black', secondaryFont: 'JetBrains Mono', size: 155, scaleX: 1.0, scaleY: 1.0, letterSpacing: 4, lineHeight: 0.88, offsetX: -195, offsetY: -220, fillMode: 'solid', textColor: '#B8FF00', strokeWidth: 7, strokeColor: '#0B0C14', shadowType: 'hard', shadowDepth: 10, shadowColor: '#FF2E93', animation: 'breathe', animSpeed: 0.85, animAmount: 0.25 },
+        standby: { badgeEnabled: false, countdownEnabled: false, statusEnabled: false, tickerEnabled: false, hudOverlay: 'none' },
+        fx: { grainAmount: 0.14, chromaticAmount: 0.14, bloomAmount: 0.2, vignetteAmount: 0.24, vignetteColor: '#05060C', contrast: 1.1, saturation: 1.16 },
+        layout: {
+          mode: 'arcade-kiosk',
+          chatSide: 'right',
+          chatWidthPct: 30,
+          skin: 'cyber',
+          chatDimOpacity: 0.82,
+          padding: 22,
+          radius: 14,
+          channelName: 'YOUR CHANNEL',
+          gameTitle: '2XKO // DUO PLAY',
+          musicTitle: 'Runeterra Beats • Live',
+          editionTag: 'FGC-01',
+          chatTitle: 'MATCH INFO // PANEL'
+        },
+        fgc: {
+          enabled: true,
+          presetMode: 'solo',
+          zOrder: 'behind-text',
+          stageBackdrop: 0.12,
+          audioReact: 0.45,
+          slots: [
+            {
+              enabled: true,
+              game: 'riotpl',
+              pack: 'full',
+              character: 'Jinx',
+              codename: 'Jinx',
+              skin: '0',
+              imageUrl: 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main/games/riotpl/full/file_Jinx_0.png',
+              eyesightX: 1218,
+              eyesightY: 674,
+              useEyesight: true,
+              x: 56,
+              y: 59,
+              scale: 1.02,
+              flipX: false,
+              cropShape: 'none',
+              bottomFade: 0.22,
+              rimLight: 0.7,
+              rimColor: '#FF2E93',
+              rimSize: 28,
+              outlineWidth: 6,
+              outlineColor: '#B8FF00',
+              motion: 'float',
+              motionSpeed: 0.9,
+              showNameplate: true,
+              nameplateLabel: 'JINX',
+              nameplateSub: '2XKO // TSH LIVE RENDER'
+            },
+            { enabled: false }
+          ]
+        }
+      }
     }
   ];
+
+  // ---- Structured Tag System for the Theme Browser ----
+  const THEME_TAGS = [
+    'FGC',
+    'TSH Renders',
+    'Tekken 8',
+    'SF6',
+    'CotW',
+    '2XKO',
+    'VS Matchup',
+    '3D Chrome',
+    'Broadcast Frame',
+    'Editorial / Riso',
+    'Retro / CRT',
+    'Cyber / Neon',
+    'Street / Graffiti',
+    'Cinema / Lo-Fi',
+    'Tactical / HUD'
+  ];
+
+  IntroStudio.PRESETS.forEach((p) => {
+    const tagSet = new Set(Array.isArray(p.tags) ? p.tags : []);
+    const patch = p.patch || {};
+    const hay = `${p.id} ${p.name} ${p.tag} ${p.category} ${p.description}`.toLowerCase();
+
+    if (p.category === 'Fighting' || hay.includes('tekken') || hay.includes('street fighter') || hay.includes('sf6') || hay.includes('fatal fury') || hay.includes('cotw') || hay.includes('2xko') || hay.includes('fgc')) {
+      tagSet.add('FGC');
+    }
+    if (patch.fgc && patch.fgc.enabled) {
+      tagSet.add('TSH Renders');
+      if (patch.fgc.presetMode === 'versus') tagSet.add('VS Matchup');
+    }
+    if (hay.includes('tekken')) tagSet.add('Tekken 8');
+    if (hay.includes('sf6') || hay.includes('street fighter')) tagSet.add('SF6');
+    if (hay.includes('cotw') || hay.includes('fatal fury') || hay.includes('wolves')) tagSet.add('CotW');
+    if (hay.includes('2xko')) tagSet.add('2XKO');
+    if (patch.scene3d && patch.scene3d.enabled) tagSet.add('3D Chrome');
+    if (patch.layout && patch.layout.mode && patch.layout.mode !== 'none') tagSet.add('Broadcast Frame');
+    if (p.category === 'Editorial / Culture' || hay.includes('riso') || hay.includes('editorial') || hay.includes('magazine') || hay.includes('bento') || hay.includes('botanical') || hay.includes('zine')) {
+      tagSet.add('Editorial / Riso');
+    }
+    if (hay.includes('crt') || hay.includes('vhs') || hay.includes('retro') || hay.includes('pvm') || hay.includes('arcade') || hay.includes('neo geo') || hay.includes('90s') || hay.includes('80s') || hay.includes('terminal') || hay.includes('ps1') || hay.includes('y2k')) {
+      tagSet.add('Retro / CRT');
+    }
+    if (hay.includes('cyber') || hay.includes('neon') || hay.includes('chrome') || hay.includes('acid') || hay.includes('synth') || hay.includes('hologram') || hay.includes('liquid')) {
+      tagSet.add('Cyber / Neon');
+    }
+    if (hay.includes('graffiti') || hay.includes('punk') || hay.includes('hip hop') || hay.includes('street') || hay.includes('urban') || hay.includes('gta') || hay.includes('splatter') || hay.includes('persona') || hay.includes('phantom') || hay.includes('pop')) {
+      tagSet.add('Street / Graffiti');
+    }
+    if (hay.includes('cinema') || hay.includes('a24') || hay.includes('lo-fi') || hay.includes('lofi') || hay.includes('cozy') || hay.includes('vapor') || hay.includes('aero') || hay.includes('radio')) {
+      tagSet.add('Cinema / Lo-Fi');
+    }
+    if (p.category === 'Shooters' || hay.includes('tactical') || hay.includes('hud') || hay.includes('spec ops') || hay.includes('valorant') || hay.includes('apex') || hay.includes('finals') || hay.includes('battlefield') || hay.includes('mecha') || hay.includes('eva') || hay.includes('anime')) {
+      tagSet.add('Tactical / HUD');
+    }
+    if (tagSet.size === 0) {
+      tagSet.add('Cyber / Neon');
+    }
+
+    p.tags = Array.from(tagSet);
+  });
+
+  IntroStudio.THEME_TAGS = THEME_TAGS;
 })(window);

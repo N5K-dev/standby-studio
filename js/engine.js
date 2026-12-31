@@ -105,8 +105,12 @@
         this._entities1 = [];
         this._entities2 = [];
         this._lastEntitySig = '';
+        this._fgcCache = new Map();
+        this._fgcOffscreen = document.createElement('canvas');
+        this._fgcOffCtx = this._fgcOffscreen.getContext('2d');
 
         this.resize(config.meta.width || 1920, config.meta.height || 1080);
+        this._syncFgcImages();
         this.rebuildEntities();
         this._bindPointer();
       }
@@ -206,6 +210,7 @@
           this.countdownRemaining = cfg.standby.countdownSeconds;
         }
         this._syncLogo();
+        this._syncFgcImages();
         const sig = [
           cfg.meta.seed,
           cfg.layer1.type,
@@ -586,6 +591,13 @@
           this._renderBackground(ctx, w, h, t, bassKick);
         }
 
+        const fgcEnabled = !!(cfg.fgc && cfg.fgc.enabled);
+        const fgcZ = (cfg.fgc && cfg.fgc.zOrder) || 'behind-text';
+
+        if (fgcEnabled && fgcZ === 'behind-shapes') {
+          this._renderFgcLayer(ctx, w, h, t, bassKick, stageCx, stageScaleMul);
+        }
+
         // 1. Secondary Visual Layer (behind primary for rich depth)
         if (cfg.layer2 && cfg.layer2.enabled) {
           this._renderShapeLayer(ctx, w, h, t, cfg.layer2, this._entities2, bassKick, midKick);
@@ -599,6 +611,10 @@
         // 3. Optional Audio Spectrum Visualizer
         if (cfg.interactive && cfg.interactive.visualizerMode && cfg.interactive.visualizerMode !== 'none') {
           this._renderVisualizer(ctx, w, h, t);
+        }
+
+        if (fgcEnabled && fgcZ === 'behind-text') {
+          this._renderFgcLayer(ctx, w, h, t, bassKick, stageCx, stageScaleMul);
         }
 
         // 3.5 Real-Time WebGL 3D Chrome Extrusion, Multi-Orbit Phrases & 3D Props
@@ -626,9 +642,17 @@
           }
         }
 
+        if (fgcEnabled && fgcZ === 'between-text-3d') {
+          this._renderFgcLayer(ctx, w, h, t, bassKick, stageCx, stageScaleMul);
+        }
+
         // 4. Kinetic 2D Typography Layer (can be hidden when 3D Hero Text takes center stage!)
         if (!(use3D && cfg.scene3d.hide2DText !== false)) {
           this._renderTypography(ctx, w, h, t, bassKick, stageCx, stageMaxW);
+        }
+
+        if (fgcEnabled && fgcZ === 'front') {
+          this._renderFgcLayer(ctx, w, h, t, bassKick, stageCx, stageScaleMul);
         }
 
         // 5. Standby Broadcast HUD, Badge, Countdown, Ticker
@@ -3376,6 +3400,524 @@
             ctx.restore();
           }
         }
+      }
+
+      // ---- FGC / TSH CHARACTER RENDER LAYER ----
+      _syncFgcImages() {
+        const fgc = this.config && this.config.fgc;
+        if (!fgc || !Array.isArray(fgc.slots)) return;
+        for (let i = 0; i < fgc.slots.length; i++) {
+          const slot = fgc.slots[i];
+          if (!slot) continue;
+          const src = slot.customDataUrl || slot.imageUrl;
+          if (!src) continue;
+          this._ensureFgcImage(src, slot.fallbackUrl || '');
+        }
+      }
+
+      _ensureFgcImage(src, fallbackUrl) {
+        if (!src) return null;
+        const cached = this._fgcCache.get(src);
+        if (cached) return cached;
+        if (this._fgcCache.size > 36) {
+          const oldest = this._fgcCache.keys().next().value;
+          this._fgcCache.delete(oldest);
+        }
+        const entry = { img: null, loaded: false, failed: false, url: src };
+        this._fgcCache.set(src, entry);
+        const img = new Image();
+        if (!src.startsWith('data:')) {
+          img.crossOrigin = 'anonymous';
+        }
+        img.onload = () => {
+          entry.img = img;
+          entry.loaded = true;
+          entry.failed = false;
+        };
+        img.onerror = () => {
+          if (fallbackUrl && fallbackUrl !== src && !entry._triedFallback) {
+            entry._triedFallback = true;
+            img.src = fallbackUrl;
+          } else {
+            entry.failed = true;
+          }
+        };
+        img.src = src;
+        return entry;
+      }
+
+      _renderFgcLayer(ctx, w, h, t, bassKick, stageCx, stageScaleMul) {
+        const fgc = this.config.fgc;
+        if (!fgc || !fgc.enabled || !Array.isArray(fgc.slots)) return;
+
+        // Optional subtle backdrop darkening behind fighters for maximum readability
+        if ((fgc.stageBackdrop || 0) > 0.01) {
+          ctx.save();
+          const bgGrad = ctx.createRadialGradient(stageCx, h * 0.5, h * 0.1, stageCx, h * 0.5, w * 0.72);
+          bgGrad.addColorStop(0, `rgba(0,0,0,${clamp(fgc.stageBackdrop * 0.72, 0, 0.85)})`);
+          bgGrad.addColorStop(1, `rgba(0,0,0,${clamp(fgc.stageBackdrop * 0.35, 0, 0.6)})`);
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+
+        const isVersus = fgc.presetMode === 'versus';
+        const react = (fgc.audioReact != null ? fgc.audioReact : 0.35) * bassKick;
+
+        // Draw character slots (Slot 1 first if versus, then Slot 0 so P1 stays crisp on top)
+        const order = isVersus ? [1, 0] : [0];
+        for (let oi = 0; oi < order.length; oi++) {
+          const idx = order[oi];
+          const slot = fgc.slots[idx];
+          if (!slot || !slot.enabled) continue;
+          this._renderFgcSlot(ctx, w, h, t, react, slot, idx, stageCx, stageScaleMul);
+        }
+
+        // Optional VS Divider & VS Badge
+        if (fgc.vsDivider && fgc.vsDivider !== 'none') {
+          this._drawFgcVsDivider(ctx, w, h, t, react, fgc, stageCx);
+        }
+        if (fgc.vsBadgeShow && isVersus) {
+          this._drawFgcVsBadge(ctx, w, h, t, react, fgc, stageCx);
+        }
+      }
+
+      _drawFgcCropPath(ctx, shape, bx, by, bw, bh) {
+        ctx.beginPath();
+        if (shape === 'diagonal-slice') {
+          const slant = bw * 0.14;
+          ctx.moveTo(bx + slant, by);
+          ctx.lineTo(bx + bw, by);
+          ctx.lineTo(bx + bw - slant, by + bh);
+          ctx.lineTo(bx, by + bh);
+          ctx.closePath();
+        } else if (shape === 'card-frame') {
+          const cut = Math.min(bw, bh) * 0.08;
+          ctx.moveTo(bx + cut, by);
+          ctx.lineTo(bx + bw, by);
+          ctx.lineTo(bx + bw, by + bh - cut);
+          ctx.lineTo(bx + bw - cut, by + bh);
+          ctx.lineTo(bx, by + bh);
+          ctx.lineTo(bx, by + cut);
+          ctx.closePath();
+        } else if (shape === 'circle') {
+          const r = Math.min(bw, bh) * 0.48;
+          ctx.arc(bx + bw * 0.5, by + bh * 0.5, r, 0, Math.PI * 2);
+          ctx.closePath();
+        } else if (shape === 'hex') {
+          const cx = bx + bw * 0.5;
+          const cy = by + bh * 0.5;
+          const rx = bw * 0.49;
+          const ry = bh * 0.49;
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 2;
+            const px = cx + Math.cos(a) * rx;
+            const py = cy + Math.sin(a) * ry;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        } else {
+          ctx.rect(bx, by, bw, bh);
+        }
+      }
+
+      _renderFgcSlot(ctx, w, h, t, react, slot, idx, stageCx, stageScaleMul) {
+        const src = slot.customDataUrl || slot.imageUrl;
+        if (!src) return;
+        const entry = this._ensureFgcImage(src, slot.fallbackUrl || '');
+        if (!entry || !entry.loaded || !entry.img) return;
+
+        const img = entry.img;
+        const nw = img.naturalWidth || img.width || 600;
+        const nh = img.naturalHeight || img.height || 800;
+        const aspect = nw / Math.max(1, nh);
+
+        const sMul = stageScaleMul || 1.0;
+        const shiftX = stageCx - w * 0.5;
+        const anchorX = (w * ((slot.x != null ? slot.x : 50) / 100)) + shiftX * 0.85;
+        const anchorY = h * ((slot.y != null ? slot.y : 54) / 100);
+
+        const userScale = clamp(slot.scale != null ? slot.scale : 0.92, 0.12, 3.5);
+        const speed = slot.motionSpeed != null ? slot.motionSpeed : 1.0;
+        const amp = slot.motionAmp != null ? slot.motionAmp : 1.0;
+        const phase = idx * 2.15;
+
+        let mx = 0, my = 0, mRot = 0, mScale = 1.0;
+        const mType = slot.motion || 'breathe';
+        if (mType === 'breathe') {
+          my = Math.sin(t * 1.9 * speed + phase) * 9 * amp;
+          mScale = 1 + Math.sin(t * 1.9 * speed + phase) * 0.018 * amp;
+        } else if (mType === 'float') {
+          mx = Math.cos(t * 1.1 * speed + phase) * 14 * amp;
+          my = Math.sin(t * 1.7 * speed + phase) * 18 * amp;
+          mRot = Math.sin(t * 0.9 * speed + phase) * 1.8 * amp;
+        } else if (mType === 'slide-drift') {
+          mx = Math.sin(t * 0.85 * speed + phase) * 32 * amp;
+          my = Math.cos(t * 1.2 * speed + phase) * 6 * amp;
+        } else if (mType === 'fighting-stance') {
+          const bounce = Math.abs(Math.sin(t * 3.8 * speed + phase));
+          my = -bounce * 14 * amp;
+          mx = Math.sin(t * 1.9 * speed + phase) * 10 * amp;
+          mScale = 1 + (1 - bounce) * 0.025 * amp;
+        } else if (mType === 'glitch-step') {
+          const step = Math.floor(t * 9 * speed);
+          const hash = Math.sin(step * 127.1 + idx * 31.7) * 43758.5453;
+          const frac = hash - Math.floor(hash);
+          if (frac > 0.84) {
+            mx = (frac - 0.92) * 260 * amp;
+            my = ((frac * 17) % 1 - 0.5) * 26 * amp;
+          }
+        } else if (mType === 'zoom-pulse') {
+          mScale = 1 + Math.sin(t * 2.4 * speed + phase) * 0.045 * amp;
+        }
+
+        // Audio hit impact
+        mScale *= (1 + react * 0.065);
+        my -= react * 8;
+
+        // Compute normalized draw dimensions
+        const targetH = h * 0.92 * userScale * sMul * mScale;
+        const targetW = targetH * aspect;
+
+        // TSH Eyesight smart centering (keeps eyes near upper-center of anchor point!)
+        let eyeOffX = 0;
+        let eyeOffY = 0;
+        if (slot.useEyesight !== false && slot.eyesightX > 0 && slot.eyesightY > 0) {
+          const exNorm = clamp(slot.eyesightX / nw, 0.1, 0.9);
+          const eyNorm = clamp(slot.eyesightY / nh, 0.05, 0.85);
+          eyeOffX = (0.5 - exNorm) * targetW;
+          eyeOffY = (0.28 - eyNorm) * targetH;
+        }
+
+        const flipSign = slot.flipX ? -1 : 1;
+        const drawCx = anchorX + mx;
+        const drawCy = anchorY + my;
+        const rotRad = ((slot.rotation || 0) + mRot) * (Math.PI / 180);
+
+        // Determine if offscreen processing is needed (outline, duotone, bottomFade)
+        const outlineW = Math.round(slot.outlineWidth || 0);
+        const duotoneAmt = clamp(slot.duotone || 0, 0, 1);
+        const bottomFade = clamp(slot.bottomFade || 0, 0, 0.9);
+        const needsOffscreen = outlineW > 0 || duotoneAmt > 0.01 || bottomFade > 0.01;
+
+        // Build CSS filter string for brightness/contrast/saturate/hue
+        const br = slot.brightness != null ? slot.brightness : 1.0;
+        const co = slot.contrast != null ? slot.contrast : 1.0;
+        const sa = slot.saturate != null ? slot.saturate : 1.0;
+        const hu = slot.hueRotate || 0;
+        const hasFilter = Math.abs(br - 1) > 0.01 || Math.abs(co - 1) > 0.01 || Math.abs(sa - 1) > 0.01 || Math.abs(hu) > 0.5;
+        const filterStr = hasFilter
+          ? `brightness(${br.toFixed(2)}) contrast(${co.toFixed(2)}) saturate(${sa.toFixed(2)}) hue-rotate(${Math.round(hu)}deg)`
+          : 'none';
+
+        // Compute cropped/framed box dimensions (used for crop shapes AND Gizmo selection box)
+        const cropShape = slot.cropShape || 'none';
+        const hasCrop = cropShape !== 'none' && cropShape !== 'bottom-fade';
+        const boxW = hasCrop ? clamp(h * 0.56 * userScale * sMul, 160, w * 0.65) : clamp(targetW * 0.72, 160, w * 0.78);
+        const boxH = hasCrop ? clamp(h * 0.78 * userScale * sMul, 200, h * 0.96) : clamp(targetH * 0.86, 200, h * 0.96);
+        const boxX = drawCx - boxW * 0.5;
+        const boxY = drawCy - boxH * 0.5;
+
+        // Register clickable & draggable Gizmo bounds
+        const slotId = `fgc${idx}`;
+        const charLabel = slot.character || `Fighter ${idx + 1}`;
+        this._lastBounds[slotId] = {
+          id: slotId,
+          label: `🥋 ${charLabel}`,
+          tab: 'fgc',
+          x: Math.round(boxX),
+          y: Math.round(boxY),
+          w: Math.round(boxW),
+          h: Math.round(boxH)
+        };
+
+        ctx.save();
+        ctx.globalAlpha = clamp(slot.opacity != null ? slot.opacity : 1.0, 0, 1);
+
+        if (hasCrop) {
+          // Subtle translucent panel fill inside shaped crop for pro broadcast feel
+          ctx.save();
+          this._drawFgcCropPath(ctx, cropShape, boxX, boxY, boxW, boxH);
+          ctx.fillStyle = rgba(slot.frameColor || '#0A0D16', 0.16);
+          ctx.fill();
+          ctx.clip();
+        }
+
+        // Prepare image source (either direct or composited offscreen with sticker outline / duotone / bottom fade)
+        let drawSrc = img;
+        let padX = 0;
+        let padY = 0;
+        let drawW = targetW;
+        let drawH = targetH;
+
+        if (needsOffscreen) {
+          const maxDim = 960;
+          const sc = Math.min(1, maxDim / Math.max(1, targetW, targetH));
+          const ow = Math.max(32, Math.round(targetW * sc));
+          const oh = Math.max(32, Math.round(targetH * sc));
+          const pad = outlineW > 0 ? Math.ceil(outlineW * sc) + 4 : 0;
+          const cwOff = ow + pad * 2;
+          const chOff = oh + pad * 2;
+
+          if (this._fgcOffscreen.width !== cwOff || this._fgcOffscreen.height !== chOff) {
+            this._fgcOffscreen.width = cwOff;
+            this._fgcOffscreen.height = chOff;
+          }
+          const octx = this._fgcOffCtx;
+          octx.save();
+          octx.clearRect(0, 0, cwOff, chOff);
+
+          // 1. Optional comic/sticker cutout outline around PNG alpha silhouette
+          if (outlineW > 0) {
+            const r = Math.max(1, outlineW * sc);
+            const dirs = [
+              [-1, 0], [1, 0], [0, -1], [0, 1],
+              [-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]
+            ];
+            for (let di = 0; di < dirs.length; di++) {
+              octx.drawImage(img, pad + dirs[di][0] * r, pad + dirs[di][1] * r, ow, oh);
+            }
+            octx.globalCompositeOperation = 'source-in';
+            octx.fillStyle = slot.outlineColor || '#FFFFFF';
+            octx.fillRect(0, 0, cwOff, chOff);
+            octx.globalCompositeOperation = 'source-over';
+          }
+
+          // 2. Main character render
+          octx.filter = filterStr;
+          octx.drawImage(img, pad, pad, ow, oh);
+          octx.filter = 'none';
+
+          // 3. Optional Duotone / Color Tint blend
+          if (duotoneAmt > 0.01) {
+            octx.globalCompositeOperation = 'source-atop';
+            octx.globalAlpha = duotoneAmt * 0.65;
+            octx.fillStyle = slot.duotoneColor || '#FF2A55';
+            octx.fillRect(0, 0, cwOff, chOff);
+            octx.globalAlpha = 1;
+            octx.globalCompositeOperation = 'source-over';
+          }
+
+          // 4. Optional smooth bottom fade (prevents hard leg/waist cutoff!)
+          if (bottomFade > 0.01) {
+            const fadeStart = chOff * (1 - bottomFade);
+            const grad = octx.createLinearGradient(0, fadeStart, 0, chOff);
+            grad.addColorStop(0, 'rgba(0,0,0,1)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            octx.globalCompositeOperation = 'destination-in';
+            octx.fillStyle = grad;
+            octx.fillRect(0, 0, cwOff, chOff);
+            octx.globalCompositeOperation = 'source-over';
+          }
+
+          octx.restore();
+          drawSrc = this._fgcOffscreen;
+          padX = pad / sc;
+          padY = pad / sc;
+          drawW = targetW + padX * 2;
+          drawH = targetH + padY * 2;
+        }
+
+        ctx.save();
+        ctx.translate(drawCx, drawCy);
+        if (rotRad !== 0) ctx.rotate(rotRad);
+        ctx.scale(flipSign, 1);
+
+        const dx = -targetW * 0.5 + eyeOffX - padX;
+        const dy = -targetH * 0.5 + eyeOffY - padY;
+
+        // Rim Light Glow pass (underneath character)
+        if ((slot.rimLight || 0) > 0.02) {
+          ctx.save();
+          ctx.shadowColor = slot.rimColor || '#FF2A55';
+          ctx.shadowBlur = (slot.rimSize != null ? slot.rimSize : 24) * (0.85 + react * 0.5);
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.globalAlpha = clamp(slot.rimLight * 0.9, 0, 1);
+          ctx.drawImage(drawSrc, dx, dy, drawW, drawH);
+          ctx.restore();
+        }
+
+        // Drop Shadow + Final Character Pass
+        if ((slot.shadowOpacity || 0) > 0.02) {
+          ctx.shadowColor = `rgba(0,0,0,${clamp(slot.shadowOpacity, 0, 0.95)})`;
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetX = (slot.shadowOffsetX != null ? slot.shadowOffsetX : 14) * flipSign;
+          ctx.shadowOffsetY = slot.shadowOffsetY != null ? slot.shadowOffsetY : 18;
+        }
+        if (!needsOffscreen && hasFilter) {
+          ctx.filter = filterStr;
+        }
+        ctx.drawImage(drawSrc, dx, dy, drawW, drawH);
+        ctx.filter = 'none';
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        if (hasCrop) {
+          ctx.restore(); // exit clip
+          if ((slot.frameBorder || 0) > 0.5) {
+            ctx.save();
+            this._drawFgcCropPath(ctx, cropShape, boxX, boxY, boxW, boxH);
+            ctx.strokeStyle = slot.frameColor || '#FF2A55';
+            ctx.lineWidth = slot.frameBorder;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Optional Character Nameplate
+        if (slot.showNameplate) {
+          this._drawFgcNameplate(ctx, boxX, boxY, boxW, boxH, slot, idx, w / 1920);
+        }
+
+        ctx.restore();
+      }
+
+      _drawFgcNameplate(ctx, boxX, boxY, boxW, boxH, slot, idx, sc) {
+        const label = (slot.nameplateLabel || slot.character || '').toUpperCase();
+        if (!label) return;
+        const sub = (slot.nameplateSub || '').toUpperCase();
+        const accent = slot.rimColor || slot.frameColor || '#FF2A55';
+        const px = boxX + boxW * 0.5;
+        const py = Math.min(this.canvas.height - 76 * sc, boxY + boxH - 36 * sc);
+        const plateW = Math.max(210 * sc, Math.min(boxW * 0.95, (label.length * 19 + 76) * sc));
+        const plateH = (sub ? 58 : 42) * sc;
+        const skew = 14 * sc;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(px - plateW * 0.5 + skew, py - plateH * 0.5);
+        ctx.lineTo(px + plateW * 0.5, py - plateH * 0.5);
+        ctx.lineTo(px + plateW * 0.5 - skew, py + plateH * 0.5);
+        ctx.lineTo(px - plateW * 0.5, py + plateH * 0.5);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(8, 10, 18, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.5 * sc;
+        ctx.stroke();
+
+        // Accent left bar
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(px - plateW * 0.5 + skew, py - plateH * 0.5);
+        ctx.lineTo(px - plateW * 0.5 + skew + 10 * sc, py - plateH * 0.5);
+        ctx.lineTo(px - plateW * 0.5 + 10 * sc, py + plateH * 0.5);
+        ctx.lineTo(px - plateW * 0.5, py + plateH * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.round(24 * sc)}px "Chakra Petch", "Russo One", sans-serif`;
+        ctx.fillText(label, px + 4 * sc, sub ? py - 9 * sc : py);
+        if (sub) {
+          ctx.fillStyle = accent;
+          ctx.font = `700 ${Math.round(11 * sc)}px "JetBrains Mono", monospace`;
+          ctx.fillText(sub, px + 4 * sc, py + 14 * sc);
+        }
+        ctx.restore();
+      }
+
+      _drawFgcVsDivider(ctx, w, h, t, react, fgc, stageCx) {
+        const col = fgc.vsDividerColor || '#FF2A55';
+        const style = fgc.vsDivider;
+        ctx.save();
+        if (style === 'slash') {
+          const slant = w * 0.08;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 8 + react * 10;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 24;
+          ctx.beginPath();
+          ctx.moveTo(stageCx + slant, -20);
+          ctx.lineTo(stageCx - slant, h + 20);
+          ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else if (style === 'lightning') {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 6 + react * 8;
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 28;
+          ctx.beginPath();
+          const segs = 14;
+          for (let i = 0; i <= segs; i++) {
+            const p = i / segs;
+            const y = p * h;
+            const jitter = i === 0 || i === segs ? 0 : Math.sin(t * 28 + i * 3.7) * 34 + Math.cos(t * 17 + i * 5.1) * 18;
+            const x = stageCx + (0.5 - p) * (w * 0.12) + jitter;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (style === 'split-bar') {
+          const slant = w * 0.05;
+          ctx.fillStyle = 'rgba(8, 10, 16, 0.82)';
+          ctx.beginPath();
+          ctx.moveTo(stageCx + slant - 24, 0);
+          ctx.lineTo(stageCx + slant + 24, 0);
+          ctx.lineTo(stageCx - slant + 24, h);
+          ctx.lineTo(stageCx - slant - 24, h);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        } else if (style === 'ribbon') {
+          ctx.translate(stageCx, h * 0.5);
+          ctx.rotate(-0.18);
+          ctx.fillStyle = col;
+          ctx.fillRect(-w * 0.7, -18, w * 1.4, 36);
+          ctx.fillStyle = '#090B10';
+          ctx.font = '900 18px "Chakra Petch", sans-serif';
+          ctx.textBaseline = 'middle';
+          const phrase = '  //  NEXT MATCHUP  //  LIVE TOURNAMENT  //  FIGHTER STANDBY  ';
+          const offset = (t * 120) % 520;
+          ctx.fillText(phrase.repeat(6), -w * 0.7 - offset, 1);
+        }
+        ctx.restore();
+      }
+
+      _drawFgcVsBadge(ctx, w, h, t, react, fgc, stageCx) {
+        const sc = w / 1920;
+        const text = (fgc.vsBadgeText || 'VS').toUpperCase();
+        const col = fgc.vsDividerColor || '#FF2A55';
+        const pulse = 1 + Math.sin(t * 4.5) * 0.04 + react * 0.14;
+        ctx.save();
+        ctx.translate(stageCx, h * 0.52);
+        ctx.scale(pulse, pulse);
+
+        // Diamond emblem
+        const r = 68 * sc;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 1.15, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r * 1.15, 0);
+        ctx.closePath();
+        ctx.fillStyle = '#090B12';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 32 * sc;
+        ctx.fill();
+        ctx.lineWidth = 5 * sc;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `900 italic ${Math.round(52 * sc)}px "Anton", "Russo One", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, -2 * sc, 3 * sc);
+        ctx.restore();
       }
     }
 

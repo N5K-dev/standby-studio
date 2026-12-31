@@ -3,7 +3,7 @@
 
   const IntroStudio = (global.IntroStudio = global.IntroStudio || {});
 
-  const HIT_PRIORITY = ['badge', 'countdown', 'text', 'hero3d'];
+  const HIT_PRIORITY = ['badge', 'countdown', 'text', 'hero3d', 'fgc0', 'fgc1'];
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -108,6 +108,8 @@
     _targetMetaFor(id) {
       if (id === 'text') return { tab: 'texto', cardId: 'textMainCard', label: '𝐓 2D Title' };
       if (id === 'hero3d') return { tab: 'escena3d', cardId: 'hero3dCard', label: '🧊 3D Scene' };
+      if (id === 'fgc0') return { tab: 'fgc', cardId: 'fgcSlotCard', label: '🥋 Fighter 1 (P1)' };
+      if (id === 'fgc1') return { tab: 'fgc', cardId: 'fgcSlotCard', label: '🥋 Fighter 2 (P2)' };
       if (id === 'badge') return { tab: 'standby', cardId: 'badgeCard', label: '🏷 Corner Badge' };
       if (id === 'countdown') return { tab: 'standby', cardId: 'countdownCard', label: '⏱ Countdown' };
       return { tab: 'fondo', cardId: 'bgMainCard', label: '🌈 Background & Stage' };
@@ -155,6 +157,15 @@
         st.standby.countdownOffsetX = 0;
         st.standby.countdownOffsetY = 0;
         st.standby.countdownScale = 1.0;
+      } else if ((id === 'fgc0' || id === 'fgc1') && st.fgc && st.fgc.slots) {
+        const sIdx = id === 'fgc1' ? 1 : 0;
+        const slot = st.fgc.slots[sIdx];
+        if (slot) {
+          slot.x = sIdx === 0 ? (st.fgc.presetMode === 'versus' ? 24 : 74) : 76;
+          slot.y = 54;
+          slot.scale = 0.92;
+          slot.rotation = 0;
+        }
       }
       if (this.onMutate) this.onMutate(true);
       this.toast('↺ Position & size reset');
@@ -181,7 +192,13 @@
         bScale: (st.standby && st.standby.badgeScale) || 1,
         cOffX: (st.standby && st.standby.countdownOffsetX) || 0,
         cOffY: (st.standby && st.standby.countdownOffsetY) || 0,
-        cScale: (st.standby && st.standby.countdownScale) || 1
+        cScale: (st.standby && st.standby.countdownScale) || 1,
+        f0X: (st.fgc && st.fgc.slots && st.fgc.slots[0] && st.fgc.slots[0].x != null) ? st.fgc.slots[0].x : 72,
+        f0Y: (st.fgc && st.fgc.slots && st.fgc.slots[0] && st.fgc.slots[0].y != null) ? st.fgc.slots[0].y : 54,
+        f0Scale: (st.fgc && st.fgc.slots && st.fgc.slots[0] && st.fgc.slots[0].scale != null) ? st.fgc.slots[0].scale : 0.92,
+        f1X: (st.fgc && st.fgc.slots && st.fgc.slots[1] && st.fgc.slots[1].x != null) ? st.fgc.slots[1].x : 28,
+        f1Y: (st.fgc && st.fgc.slots && st.fgc.slots[1] && st.fgc.slots[1].y != null) ? st.fgc.slots[1].y : 54,
+        f1Scale: (st.fgc && st.fgc.slots && st.fgc.slots[1] && st.fgc.slots[1].scale != null) ? st.fgc.slots[1].scale : 0.92
       };
 
       this.drag = {
@@ -235,6 +252,15 @@
         } else if (d.id === 'countdown') {
           st.standby.countdownOffsetX = Math.round(d.snapshot.cOffX + dx * (1920 / cw));
           st.standby.countdownOffsetY = Math.round(d.snapshot.cOffY + dy * (1920 / cw));
+        } else if ((d.id === 'fgc0' || d.id === 'fgc1') && st.fgc && st.fgc.slots) {
+          const sIdx = d.id === 'fgc1' ? 1 : 0;
+          const slot = st.fgc.slots[sIdx];
+          if (slot) {
+            const baseX = sIdx === 0 ? d.snapshot.f0X : d.snapshot.f1X;
+            const baseY = sIdx === 0 ? d.snapshot.f0Y : d.snapshot.f1Y;
+            slot.x = +(clamp(baseX + (dx / cw) * 100, -10, 110)).toFixed(1);
+            slot.y = +(clamp(baseY + (dy / ch) * 100, -10, 120)).toFixed(1);
+          }
         }
       } else if (d.mode === 'resize') {
         const h = d.handle;
@@ -277,6 +303,18 @@
           const delta = (Math.abs(dw) > Math.abs(dh) ? dw : dh);
           const factor = Math.max(0.35, (d.startBox.w + delta * 1.4) / Math.max(60, d.startBox.w));
           st.standby.countdownScale = +(clamp(d.snapshot.cScale * factor, 0.4, 2.4)).toFixed(2);
+        } else if ((d.id === 'fgc0' || d.id === 'fgc1') && st.fgc && st.fgc.slots) {
+          const sIdx = d.id === 'fgc1' ? 1 : 0;
+          const slot = st.fgc.slots[sIdx];
+          if (slot) {
+            const dw = hasE ? dx : hasW ? -dx : 0;
+            const dh = hasS ? dy : hasN ? -dy : 0;
+            const rX = (hasE || hasW) ? (d.startBox.w + dw * 2) / Math.max(80, d.startBox.w) : 1;
+            const rY = (hasN || hasS) ? (d.startBox.h + dh * 2) / Math.max(80, d.startBox.h) : 1;
+            const factor = (hasE || hasW) && (hasN || hasS) ? (rX + rY) * 0.5 : (hasE || hasW ? rX : rY);
+            const baseSc = sIdx === 0 ? d.snapshot.f0Scale : d.snapshot.f1Scale;
+            slot.scale = +(clamp(baseSc * Math.max(0.25, factor), 0.15, 3.0)).toFixed(2);
+          }
         }
       }
 
@@ -402,6 +440,13 @@
         } else if (this.selectedId === 'countdown') {
           st.standby.countdownOffsetX = (st.standby.countdownOffsetX || 0) + dx;
           st.standby.countdownOffsetY = (st.standby.countdownOffsetY || 0) + dy;
+        } else if ((this.selectedId === 'fgc0' || this.selectedId === 'fgc1') && st.fgc && st.fgc.slots) {
+          const sIdx = this.selectedId === 'fgc1' ? 1 : 0;
+          const slot = st.fgc.slots[sIdx];
+          if (slot) {
+            slot.x = +(clamp((slot.x || 50) + (dx / 19.2), -10, 110)).toFixed(1);
+            slot.y = +(clamp((slot.y || 54) + (dy / 10.8), -10, 120)).toFixed(1);
+          }
         }
         if (this.onMutate) this.onMutate(true);
       });

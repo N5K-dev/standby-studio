@@ -35,6 +35,7 @@
         <button class="btn btn-icon" id="btnSafeGuide" title="Safe title margin guide (90%)">⊞</button>
         <button class="btn active" id="btnEditMode" title="Click to select, move, and resize objects on canvas (or switch to 3D Camera Orbit)">✋ Editor</button>
         <div class="divider-v"></div>
+        <button class="btn" id="btnTopThemeBrowser" title="Open Theme Browser with category & tag filters (Key T)">🗂 Themes</button>
         <button class="btn btn-icon" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
         <button class="btn btn-icon" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
         <button class="btn" id="btnChaos" title="Randomize style (Key R)">🎲 Chaos</button>
@@ -76,6 +77,7 @@
       <aside class="inspector">
         <nav class="tabs-nav" id="tabsNav">
           <button class="tab-btn active" data-tab="temas"><span class="tab-ico">🎨</span>Themes</button>
+          <button class="tab-btn tab-fgc" data-tab="fgc"><span class="tab-ico">🥋</span>FGC</button>
           <button class="tab-btn tab-layout" data-tab="layout"><span class="tab-ico">📐</span>Layout</button>
           <button class="tab-btn tab-3d" data-tab="escena3d"><span class="tab-ico">🧊</span>3D</button>
           <button class="tab-btn" data-tab="fondo"><span class="tab-ico">🌈</span>BG</button>
@@ -88,15 +90,38 @@
         </nav>
 
         <div class="inspector-body">
-          <!-- TAB 1: THEMES & MUTATOR -->
+          <!-- TAB 1: THEMES & MUTATOR (CLEAN REWORKED HUD) -->
           <div class="tab-pane active" id="pane-temas">
-            <div class="panel-card">
+            <div class="panel-card active-theme-card" id="activeThemeCard">
               <div class="panel-card-header">
-                <span class="panel-title">Theme Gallery (53 Styles)</span>
-                <input class="input" id="presetSearch" placeholder="Search theme..." style="width: 145px; padding: 4px 8px; font-size: 11px;" />
+                <span class="panel-title">Active Theme</span>
+                <button class="btn btn-sm" id="btnFavActiveTheme" title="Add/remove from favorites">☆ Favorite</button>
               </div>
-              <div class="filter-chips" id="categoryChips"></div>
-              <div class="preset-grid" id="presetGrid"></div>
+              <div class="active-theme-swatches" id="activeThemeSwatches"></div>
+              <div class="active-theme-head">
+                <div>
+                  <div class="active-theme-name" id="activeThemeName">Warm Riso Studio</div>
+                  <div class="active-theme-cat" id="activeThemeCat">Editorial / Culture</div>
+                </div>
+                <span class="preset-tag" id="activeThemeBadge">RISO PRINT</span>
+              </div>
+              <div class="active-theme-desc" id="activeThemeDesc"></div>
+              <div class="active-theme-tags" id="activeThemeTags"></div>
+              <button class="btn btn-accent" id="btnOpenThemeBrowser" style="width:100%; justify-content:center; padding:9px 12px; font-weight:700;">
+                🗂 Browse All Themes (<span id="themeTotalCount">61</span>) — Filter &amp; Tags
+              </button>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Quick Collections</span>
+              <div class="collection-grid" id="themeQuickCollections">
+                <button class="collection-btn" data-quick-tag="FGC"><span>🥋</span><strong>FGC Hub</strong><small>T8 · SF6 · CotW · 2XKO</small></button>
+                <button class="collection-btn" data-quick-tag="TSH Renders"><span>⚡</span><strong>TSH Renders</strong><small>Live Fighters</small></button>
+                <button class="collection-btn" data-quick-tag="3D Chrome"><span>🧊</span><strong>3D Chrome</strong><small>WebGL Orbits</small></button>
+                <button class="collection-btn" data-quick-tag="Broadcast Frame"><span>📺</span><strong>Broadcast</strong><small>Clean Frames</small></button>
+                <button class="collection-btn" data-quick-tag="Editorial / Riso"><span>🎨</span><strong>Editorial</strong><small>Riso &amp; Print</small></button>
+                <button class="collection-btn" data-quick-fav="1"><span>★</span><strong>Favorites</strong><small id="favQuickCount">0 saved</small></button>
+              </div>
             </div>
 
             <div class="panel-card">
@@ -129,6 +154,304 @@
                 <button class="btn btn-accent" id="btnSavePreset">Save</button>
               </div>
               <div class="saved-list" id="savedList"></div>
+            </div>
+          </div>
+
+          <!-- TAB FGC: TSH LIVE CHARACTER RENDERS (244 GAMES) -->
+          <div class="tab-pane" id="pane-fgc">
+            <div class="panel-card fgc-hero-card" id="fgcMasterCard">
+              <div class="panel-card-header">
+                <span class="panel-title">🥋 FGC / TSH Render Engine</span>
+                <label class="switch"><input type="checkbox" data-path="fgc.enabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="hint-box" style="margin-bottom:4px;">
+                Streams official PNG character renders &amp; <strong>TSH eyesights</strong> directly from <strong>Tournament Stream Helper</strong> (244 games: Tekken 8, SF6, CotW, 2XKO, GGST &amp; more). Drag fighters directly on canvas!
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Stage Mode</span>
+                  <select class="select" data-path="fgc.presetMode">
+                    <option value="solo">Solo Main (1 Fighter)</option>
+                    <option value="versus">VS / Tag Duo (2 Fighters)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Layer Depth</span>
+                  <select class="select" data-path="fgc.zOrder">
+                    <option value="behind-shapes">Behind Shapes</option>
+                    <option value="behind-text">Behind Title &amp; 3D</option>
+                    <option value="between-text-3d">Between 3D &amp; 2D Title</option>
+                    <option value="front">Front of Title</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Backdrop Dim</span><span class="field-val" data-val="fgc.stageBackdrop">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fgc.stageBackdrop" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Audio Hit React</span><span class="field-val" data-val="fgc.audioReact">0.35</span></div>
+                  <input type="range" min="0" max="1.5" step="0.05" data-path="fgc.audioReact" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">VS Divider</span>
+                  <select class="select" data-path="fgc.vsDivider">
+                    <option value="none">None</option>
+                    <option value="slash">Diagonal Slash</option>
+                    <option value="lightning">Electric Lightning</option>
+                    <option value="split-bar">Broadcast Split Bar</option>
+                    <option value="ribbon">Kinetic Ticker Ribbon</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Divider / VS Color</span>
+                  <input type="color" class="color-well" data-path="fgc.vsDividerColor" />
+                </div>
+              </div>
+              <div class="field-row" style="align-items:center;">
+                <div class="toggle-row" style="flex:1; margin:0;">
+                  <span>Show VS Emblem</span>
+                  <label class="switch"><input type="checkbox" data-path="fgc.vsBadgeShow" /><span class="switch-slider"></span></label>
+                </div>
+                <div class="field" style="width:90px;">
+                  <input class="input" data-path="fgc.vsBadgeText" placeholder="VS" style="text-align:center; font-weight:800;" />
+                </div>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-sm" id="btnFgcSwap" title="Swap Fighter 1 and Fighter 2">⇄ Swap P1/P2</button>
+                <button class="btn btn-sm" id="btnFgcRandom" title="Pick a random fighter from active game">🎲 Random Fighter</button>
+                <button class="btn btn-sm" id="btnTshRefresh" title="Refresh 244-game TSH catalog">↻ Sync TSH</button>
+              </div>
+            </div>
+
+            <div class="panel-card" id="fgcSlotCard">
+              <div class="panel-card-header">
+                <span class="panel-title">TSH Asset Browser (244 Games)</span>
+                <span class="fgc-status-pill" id="fgcTshStatus">Ready</span>
+              </div>
+              <div class="fgc-slot-tabs" id="fgcSlotTabs">
+                <button class="btn btn-sm active" data-fgc-slot="0">🥋 Fighter 1 (P1)</button>
+                <button class="btn btn-sm" data-fgc-slot="1">🥋 Fighter 2 (P2 / Tag)</button>
+              </div>
+              <div class="toggle-row">
+                <span>Enable this fighter slot</span>
+                <label class="switch"><input type="checkbox" id="fgcSlotEnabled" data-fgc-field="enabled" /><span class="switch-slider"></span></label>
+              </div>
+
+              <div class="fgc-quick-games" id="fgcQuickGames"></div>
+
+              <div class="field">
+                <span class="field-head">Filter Games (244 TSH Titles)</span>
+                <input class="input" id="fgcGameSearch" placeholder="Type Tekken, SF6, 2XKO, Guilty Gear, Smash..." />
+              </div>
+              <div class="field">
+                <span class="field-head">Game</span>
+                <select class="select" id="fgcGameSelect"></select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">TSH Asset Pack</span>
+                  <select class="select" id="fgcPackSelect"></select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Skin / Costume</span>
+                  <select class="select" id="fgcSkinSelect"></select>
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-head">Search Character</span>
+                <input class="input" id="fgcCharSearch" placeholder="Search character..." />
+              </div>
+              <div class="field">
+                <span class="field-head">Character</span>
+                <select class="select" id="fgcCharSelect"></select>
+              </div>
+
+              <div class="fgc-preview-row">
+                <div class="fgc-preview-thumb">
+                  <img id="fgcPreviewImg" alt="Selected fighter render" />
+                </div>
+                <div class="fgc-preview-info">
+                  <strong id="fgcPreviewName">Kazuya Mishima</strong>
+                  <small id="fgcPreviewMeta">tekken8 / full • Eyesight OK</small>
+                  <div style="display:flex; gap:5px; margin-top:5px;">
+                    <button class="btn btn-sm" id="btnFgcUpload">⬆ Custom PNG</button>
+                    <button class="btn btn-sm" id="btnFgcClearCustom" title="Use TSH live render">↺ TSH</button>
+                    <input type="file" id="fileFgcUpload" accept="image/*" hidden />
+                  </div>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>🎯 Smart TSH Eyesight Auto-Framing</span>
+                <label class="switch"><input type="checkbox" data-fgc-field="useEyesight" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="panel-card" id="fgcTransformCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Transform, Crop &amp; Framing</span>
+                <button class="btn btn-sm" id="btnFgcResetSlot">↺ Reset</button>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Pos X</span><span class="field-val" data-fgc-val="x">74%</span></div>
+                  <input type="range" min="-10" max="110" step="0.5" data-fgc-field="x" data-suffix="%" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Pos Y</span><span class="field-val" data-fgc-val="y">54%</span></div>
+                  <input type="range" min="-10" max="120" step="0.5" data-fgc-field="y" data-suffix="%" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Scale</span><span class="field-val" data-fgc-val="scale">0.96</span></div>
+                  <input type="range" min="0.15" max="3.0" step="0.02" data-fgc-field="scale" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Rotation</span><span class="field-val" data-fgc-val="rotation">0°</span></div>
+                  <input type="range" min="-45" max="45" step="1" data-fgc-field="rotation" data-suffix="°" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Opacity</span><span class="field-val" data-fgc-val="opacity">1</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-fgc-field="opacity" />
+                </div>
+                <div class="toggle-row" style="flex:1; align-self:flex-end; margin-bottom:2px;">
+                  <span>Flip X</span>
+                  <label class="switch"><input type="checkbox" data-fgc-field="flipX" /><span class="switch-slider"></span></label>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Crop / Frame Mask</span>
+                  <select class="select" data-fgc-field="cropShape">
+                    <option value="none">Free / Uncropped</option>
+                    <option value="diagonal-slice">Diagonal VS Slice</option>
+                    <option value="card-frame">Chamfered Card Frame</option>
+                    <option value="circle">Medallion Circle</option>
+                    <option value="hex">Tactical Hexagon</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Bottom Fade</span><span class="field-val" data-fgc-val="bottomFade">0.22</span></div>
+                  <input type="range" min="0" max="0.85" step="0.02" data-fgc-field="bottomFade" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Mask Border</span><span class="field-val" data-fgc-val="frameBorder">0px</span></div>
+                  <input type="range" min="0" max="16" step="1" data-fgc-field="frameBorder" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Border Color</span>
+                  <input type="color" class="color-well" data-fgc-field="frameColor" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card" id="fgcStyleCard">
+              <span class="panel-title">Aura, Sticker Outline, Color &amp; Motion</span>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Rim Light</span><span class="field-val" data-fgc-val="rimLight">0.45</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-fgc-field="rimLight" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Rim Blur</span><span class="field-val" data-fgc-val="rimSize">26</span></div>
+                  <input type="range" min="4" max="64" step="2" data-fgc-field="rimSize" />
+                </div>
+                <div class="field" style="max-width:68px;">
+                  <span class="field-head">Color</span>
+                  <input type="color" class="color-well" data-fgc-field="rimColor" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Sticker Outline</span><span class="field-val" data-fgc-val="outlineWidth">0px</span></div>
+                  <input type="range" min="0" max="16" step="1" data-fgc-field="outlineWidth" data-suffix="px" />
+                </div>
+                <div class="field" style="max-width:86px;">
+                  <span class="field-head">Outline Col</span>
+                  <input type="color" class="color-well" data-fgc-field="outlineColor" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Drop Shadow</span><span class="field-val" data-fgc-val="shadowOpacity">0.65</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-fgc-field="shadowOpacity" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Duotone Tint</span><span class="field-val" data-fgc-val="duotone">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-fgc-field="duotone" />
+                </div>
+                <div class="field" style="max-width:68px;">
+                  <span class="field-head">Tint</span>
+                  <input type="color" class="color-well" data-fgc-field="duotoneColor" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Brightness</span><span class="field-val" data-fgc-val="brightness">1</span></div>
+                  <input type="range" min="0.2" max="2.0" step="0.02" data-fgc-field="brightness" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Contrast</span><span class="field-val" data-fgc-val="contrast">1.06</span></div>
+                  <input type="range" min="0.4" max="2.2" step="0.02" data-fgc-field="contrast" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Saturation</span><span class="field-val" data-fgc-val="saturate">1.08</span></div>
+                  <input type="range" min="0" max="2.2" step="0.02" data-fgc-field="saturate" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Hue Shift</span><span class="field-val" data-fgc-val="hueRotate">0°</span></div>
+                  <input type="range" min="-180" max="180" step="2" data-fgc-field="hueRotate" data-suffix="°" />
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-head">Fighter Motion</span>
+                <select class="select" data-fgc-field="motion">
+                  <option value="none">Static</option>
+                  <option value="breathe">Idle Breathe</option>
+                  <option value="fighting-stance">Fighting Game Stance Bounce</option>
+                  <option value="float">Zero-G Float</option>
+                  <option value="slide-drift">Cinematic Drift</option>
+                  <option value="glitch-step">Cyber Glitch Step</option>
+                  <option value="zoom-pulse">Impact Zoom Pulse</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Motion Speed</span><span class="field-val" data-fgc-val="motionSpeed">1</span></div>
+                  <input type="range" min="0.1" max="2.5" step="0.05" data-fgc-field="motionSpeed" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Motion Amp</span><span class="field-val" data-fgc-val="motionAmp">1</span></div>
+                  <input type="range" min="0" max="2.2" step="0.05" data-fgc-field="motionAmp" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card" id="fgcNameplateCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Fighter Nameplate</span>
+                <label class="switch"><input type="checkbox" data-fgc-field="showNameplate" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Main Label</span>
+                  <input class="input" data-fgc-field="nameplateLabel" placeholder="KAZUYA" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Sub Tag</span>
+                  <input class="input" data-fgc-field="nameplateSub" placeholder="P1 // TEKKEN 8" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1372,6 +1695,69 @@
     </main>
   </div>
 
+  <!-- THEME BROWSER MODAL (CLEAN FILTERABLE GALLERY) -->
+  <div class="modal-backdrop" id="themeBrowserModal">
+    <div class="modal tb-modal">
+      <div class="modal-header tb-header">
+        <div class="tb-title-group">
+          <h2>🗂 Theme Browser</h2>
+          <span class="tb-count-badge" id="tbCountLabel">Showing 61 of 61</span>
+        </div>
+        <div class="tb-header-controls">
+          <input class="input tb-search" id="tbSearch" placeholder="Search theme, game (Tekken 8, SF6, 2XKO, CotW), style..." />
+          <select class="select tb-sort" id="tbSort" title="Sort themes">
+            <option value="featured">Sort: Curated</option>
+            <option value="fgc">Sort: FGC First</option>
+            <option value="3d">Sort: 3D Chrome First</option>
+            <option value="az">Sort: A → Z</option>
+          </select>
+          <label class="tb-keep-open" title="Keep browser open while testing themes live">
+            <input type="checkbox" id="tbKeepOpen" />
+            <span>Live Preview</span>
+          </label>
+          <button class="btn btn-icon btn-sm" id="btnCloseThemeBrowser" title="Close (ESC)">✕</button>
+        </div>
+      </div>
+
+      <div class="tb-body">
+        <aside class="tb-sidebar">
+          <div class="tb-filter-section">
+            <div class="tb-section-label">Quick Views</div>
+            <div class="tb-view-list" id="tbQuickViews">
+              <button class="tb-view-btn active" data-tb-view="all"><span>✨ All Themes</span><em id="tbViewCountAll">61</em></button>
+              <button class="tb-view-btn" data-tb-view="favorites"><span>★ Favorites</span><em id="tbViewCountFav">0</em></button>
+              <button class="tb-view-btn" data-tb-view="tsh"><span>🥋 TSH Renders</span><em id="tbViewCountTsh">8</em></button>
+              <button class="tb-view-btn" data-tb-view="3d"><span>🧊 3D WebGL</span><em id="tbViewCount3d">0</em></button>
+              <button class="tb-view-btn" data-tb-view="layout"><span>📺 Broadcast Frames</span><em id="tbViewCountLayout">0</em></button>
+            </div>
+          </div>
+
+          <div class="tb-filter-section">
+            <div class="tb-section-label">Category</div>
+            <div class="tb-cat-list" id="tbCategoryList"></div>
+          </div>
+
+          <div class="tb-filter-section">
+            <div class="tb-section-head">
+              <span class="tb-section-label">Tags (Multi-Filter)</span>
+              <button class="tb-clear-link" id="tbResetFilters">Clear all</button>
+            </div>
+            <div class="tb-tag-chips" id="tbTagChips"></div>
+          </div>
+        </aside>
+
+        <div class="tb-main">
+          <div class="tb-active-bar" id="tbActiveBar" style="display:none;"></div>
+          <div class="tb-grid" id="tbGrid"></div>
+          <div class="tb-empty" id="tbEmpty" style="display:none;">
+            <p>No themes match your active filters.</p>
+            <button class="btn btn-accent btn-sm" id="tbEmptyReset">Reset Filters</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- VIDEO RECORDING MODAL -->
   <div class="modal-backdrop" id="recordModal">
     <div class="modal">
@@ -1447,6 +1833,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="js/presets.js"></script>
+  <script src="js/tsh.js"></script>
   <script src="js/engine3d.js"></script>
   <script src="js/layouts.js"></script>
   <script src="js/engine.js"></script>

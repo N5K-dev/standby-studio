@@ -3,6 +3,7 @@
 
   const IntroStudio = global.IntroStudio;
   const STORAGE_KEY = 'standby_studio_saved_presets_v1';
+  const FAV_STORAGE_KEY = 'standby_studio_fav_themes_v1';
 
   // ---- Deep Path Utilities ----
   function getByPath(obj, path) {
@@ -119,76 +120,392 @@
       });
     }
 
-    // ---- Populate Quick Preset Strip & Theme Gallery ----
-    let activeCategory = 'All';
-    let searchQuery = '';
+    // ---- Clean Quick Strip + Reworked Theme Browser Modal ----
+    const CURATED_QUICK_IDS = [
+      'fgc-tekken8-iron', 'fgc-sf6-drive', 'fgc-cotw-wolves', 'fgc-2xko-tag',
+      'la-persiana', 'nordi-3d-orbit', 'layout-revista-persiana', 'frutiger-aero',
+      'a24-cinema', 'tokyo-lofi-vhs'
+    ];
+
+    function loadFavoriteIds() {
+      try {
+        const raw = localStorage.getItem(FAV_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    const favoriteThemeIds = loadFavoriteIds();
+    function saveFavoriteIds() {
+      try {
+        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(Array.from(favoriteThemeIds)));
+      } catch (_) {
+        // ignore
+      }
+    }
+
+    function toggleFavoriteTheme(id) {
+      if (!id) return;
+      if (favoriteThemeIds.has(id)) {
+        favoriteThemeIds.delete(id);
+        showToast('Removed from favorites');
+      } else {
+        favoriteThemeIds.add(id);
+        showToast('★ Saved to favorites');
+      }
+      saveFavoriteIds();
+      updateActiveThemeCard();
+      renderThemeBrowser();
+      renderQuickStrip();
+    }
+
+    const tbState = {
+      view: 'all', // all, favorites, tsh, 3d, layout
+      category: 'All',
+      tags: new Set(),
+      search: '',
+      sort: 'featured'
+    };
+
+    function getThemeTagClass(tag) {
+      if (tag === 'TSH Renders') return 'tsh';
+      if (tag === 'FGC' || tag === 'Tekken 8' || tag === 'SF6' || tag === 'CotW' || tag === '2XKO' || tag === 'VS Matchup') return 'fgc';
+      if (tag === '3D Chrome') return 'd3';
+      return '';
+    }
+
+    function updateActiveThemeCard() {
+      const totalEl = document.getElementById('themeTotalCount');
+      if (totalEl) totalEl.textContent = String(IntroStudio.PRESETS.length);
+      const favQ = document.getElementById('favQuickCount');
+      if (favQ) favQ.textContent = `${favoriteThemeIds.size} saved`;
+
+      const preset = IntroStudio.PRESETS.find((p) => p.id === state.meta.presetId) || null;
+      const pal = state.palette || IntroStudio.DEFAULT_CONFIG.palette;
+
+      const sw = document.getElementById('activeThemeSwatches');
+      if (sw) {
+        const cols = [pal.bg, pal.colors[0], pal.colors[1], pal.colors[2], pal.accent || pal.colors[3]];
+        sw.innerHTML = cols.map((c) => `<span style="background:${c}"></span>`).join('');
+      }
+      const nameEl = document.getElementById('activeThemeName');
+      if (nameEl) nameEl.textContent = (preset && preset.name) || state.meta.name || 'Custom Theme';
+      const catEl = document.getElementById('activeThemeCat');
+      if (catEl) catEl.textContent = (preset && preset.category) || 'Custom';
+      const badgeEl = document.getElementById('activeThemeBadge');
+      if (badgeEl) badgeEl.textContent = (preset && preset.tag) || 'CUSTOM';
+      const descEl = document.getElementById('activeThemeDesc');
+      if (descEl) descEl.textContent = (preset && preset.description) || 'Customized motion-graphics setup.';
+      const tagsEl = document.getElementById('activeThemeTags');
+      if (tagsEl) {
+        const tags = (preset && preset.tags) || [];
+        tagsEl.innerHTML = tags.map((t) => `<span class="tag-pill ${getThemeTagClass(t)}">${t}</span>`).join('');
+      }
+      const favBtn = document.getElementById('btnFavActiveTheme');
+      if (favBtn) {
+        const isFav = !!(preset && favoriteThemeIds.has(preset.id));
+        favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+        favBtn.classList.toggle('active', isFav);
+      }
+    }
 
     function renderQuickStrip() {
       const strip = document.getElementById('quickStrip');
-      strip.innerHTML = '<span class="strip-label">Quick Themes</span>';
-      IntroStudio.PRESETS.forEach((p) => {
+      if (!strip) return;
+      strip.innerHTML = '';
+
+      const browseBtn = document.createElement('button');
+      browseBtn.className = 'btn btn-accent btn-sm';
+      browseBtn.style.whiteSpace = 'nowrap';
+      browseBtn.innerHTML = `🗂 Browse All (${IntroStudio.PRESETS.length})`;
+      browseBtn.addEventListener('click', () => openThemeBrowser());
+      strip.appendChild(browseBtn);
+
+      const sep = document.createElement('span');
+      sep.className = 'strip-label';
+      sep.textContent = 'Pinned';
+      strip.appendChild(sep);
+
+      const idList = [];
+      favoriteThemeIds.forEach((fid) => {
+        if (IntroStudio.PRESETS.some((p) => p.id === fid)) idList.push(fid);
+      });
+      CURATED_QUICK_IDS.forEach((cid) => {
+        if (!idList.includes(cid)) idList.push(cid);
+      });
+      const shown = idList.slice(0, 10);
+
+      shown.forEach((pid) => {
+        const p = IntroStudio.PRESETS.find((x) => x.id === pid);
+        if (!p) return;
         const pal = p.patch.palette || IntroStudio.DEFAULT_CONFIG.palette;
         const btn = document.createElement('button');
-        btn.className = 'quick-pill';
+        btn.className = 'quick-pill' + (state.meta.presetId === p.id ? ' active' : '');
         btn.dataset.presetId = p.id;
-        btn.innerHTML = `<span class="pill-dots"><i style="background:${pal.bg}"></i><i style="background:${pal.colors[0]}"></i><i style="background:${pal.colors[1]}"></i></span>${p.name}`;
+        btn.innerHTML = `<span class="pill-dots"><i style="background:${pal.bg}"></i><i style="background:${pal.colors[0]}"></i><i style="background:${pal.colors[1]}"></i></span>${favoriteThemeIds.has(p.id) ? '★ ' : ''}${p.name}`;
         btn.addEventListener('click', () => loadPresetById(p.id));
         strip.appendChild(btn);
       });
     }
 
-    function renderCategoryChips() {
-      const cats = ['All', ...Array.from(new Set(IntroStudio.PRESETS.map((p) => p.category)))];
-      const wrap = document.getElementById('categoryChips');
-      wrap.innerHTML = '';
-      cats.forEach((c) => {
-        const chip = document.createElement('button');
-        chip.className = 'chip' + (c === activeCategory ? ' active' : '');
-        chip.textContent = c;
-        chip.addEventListener('click', () => {
-          activeCategory = c;
-          renderCategoryChips();
-          renderPresetGallery();
-        });
-        wrap.appendChild(chip);
+    function getFilteredThemes() {
+      const q = tbState.search.trim().toLowerCase();
+      let list = IntroStudio.PRESETS.filter((p) => {
+        if (tbState.view === 'favorites' && !favoriteThemeIds.has(p.id)) return false;
+        if (tbState.view === 'tsh' && !(p.patch && p.patch.fgc && p.patch.fgc.enabled)) return false;
+        if (tbState.view === '3d' && !(p.patch && p.patch.scene3d && p.patch.scene3d.enabled)) return false;
+        if (tbState.view === 'layout' && !(p.patch && p.patch.layout && p.patch.layout.mode && p.patch.layout.mode !== 'none')) return false;
+        if (tbState.category !== 'All' && p.category !== tbState.category) return false;
+
+        if (tbState.tags.size > 0) {
+          const pTags = p.tags || [];
+          for (const reqTag of tbState.tags) {
+            if (!pTags.includes(reqTag)) return false;
+          }
+        }
+        if (q) {
+          const hay = `${p.name} ${p.tag} ${p.category} ${p.description} ${(p.tags || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
       });
+
+      if (tbState.sort === 'az') {
+        list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+      } else if (tbState.sort === 'fgc') {
+        list = list.slice().sort((a, b) => {
+          const af = (a.tags || []).includes('TSH Renders') ? 2 : (a.tags || []).includes('FGC') ? 1 : 0;
+          const bf = (b.tags || []).includes('TSH Renders') ? 2 : (b.tags || []).includes('FGC') ? 1 : 0;
+          return bf - af;
+        });
+      } else if (tbState.sort === '3d') {
+        list = list.slice().sort((a, b) => {
+          const a3 = (a.patch && a.patch.scene3d && a.patch.scene3d.enabled) ? 1 : 0;
+          const b3 = (b.patch && b.patch.scene3d && b.patch.scene3d.enabled) ? 1 : 0;
+          return b3 - a3;
+        });
+      }
+      return list;
     }
 
-    function renderPresetGallery() {
-      const grid = document.getElementById('presetGrid');
-      grid.innerHTML = '';
-      const q = searchQuery.trim().toLowerCase();
-      IntroStudio.PRESETS.forEach((p) => {
-        if (activeCategory !== 'All' && p.category !== activeCategory) return;
-        if (q && !(p.name.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))) {
-          return;
+    function renderThemeBrowserSidebar() {
+      const all = IntroStudio.PRESETS;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('tbViewCountAll', all.length);
+      setTxt('tbViewCountFav', favoriteThemeIds.size);
+      setTxt('tbViewCountTsh', all.filter((p) => p.patch && p.patch.fgc && p.patch.fgc.enabled).length);
+      setTxt('tbViewCount3d', all.filter((p) => p.patch && p.patch.scene3d && p.patch.scene3d.enabled).length);
+      setTxt('tbViewCountLayout', all.filter((p) => p.patch && p.patch.layout && p.patch.layout.mode && p.patch.layout.mode !== 'none').length);
+
+      document.querySelectorAll('[data-tb-view]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tbView === tbState.view);
+      });
+
+      const catWrap = document.getElementById('tbCategoryList');
+      if (catWrap) {
+        const cats = ['All', ...Array.from(new Set(all.map((p) => p.category)))];
+        catWrap.innerHTML = '';
+        cats.forEach((c) => {
+          const count = c === 'All' ? all.length : all.filter((p) => p.category === c).length;
+          const btn = document.createElement('button');
+          btn.className = 'tb-cat-btn' + (c === tbState.category ? ' active' : '');
+          btn.innerHTML = `<span>${c}</span><em>${count}</em>`;
+          btn.addEventListener('click', () => {
+            tbState.category = c;
+            renderThemeBrowser();
+          });
+          catWrap.appendChild(btn);
+        });
+      }
+
+      const tagWrap = document.getElementById('tbTagChips');
+      if (tagWrap) {
+        const tags = IntroStudio.THEME_TAGS || [];
+        tagWrap.innerHTML = '';
+        tags.forEach((t) => {
+          const chip = document.createElement('button');
+          chip.className = 'tb-tag-chip' + (tbState.tags.has(t) ? ' active' : '');
+          chip.textContent = t;
+          chip.addEventListener('click', () => {
+            if (tbState.tags.has(t)) tbState.tags.delete(t);
+            else tbState.tags.add(t);
+            renderThemeBrowser();
+          });
+          tagWrap.appendChild(chip);
+        });
+      }
+    }
+
+    function renderThemeBrowser() {
+      renderThemeBrowserSidebar();
+      const filtered = getFilteredThemes();
+      const countEl = document.getElementById('tbCountLabel');
+      if (countEl) countEl.textContent = `Showing ${filtered.length} of ${IntroStudio.PRESETS.length}`;
+
+      const activeBar = document.getElementById('tbActiveBar');
+      if (activeBar) {
+        const pills = [];
+        if (tbState.view !== 'all') pills.push(`View: ${tbState.view.toUpperCase()}`);
+        if (tbState.category !== 'All') pills.push(`Category: ${tbState.category}`);
+        tbState.tags.forEach((t) => pills.push(`Tag: ${t}`));
+        if (tbState.search.trim()) pills.push(`"${tbState.search.trim()}"`);
+        if (pills.length) {
+          activeBar.style.display = 'flex';
+          activeBar.innerHTML = `<span style="font-size:10.5px; color:var(--text-2);">Active filters:</span>` +
+            pills.map((x) => `<span class="tag-pill d3">${x}</span>`).join('');
+        } else {
+          activeBar.style.display = 'none';
         }
+      }
+
+      const grid = document.getElementById('tbGrid');
+      const empty = document.getElementById('tbEmpty');
+      if (!grid) return;
+      grid.innerHTML = '';
+      if (empty) empty.style.display = filtered.length ? 'none' : 'flex';
+
+      const keepOpenEl = document.getElementById('tbKeepOpen');
+
+      filtered.forEach((p) => {
         const pal = p.patch.palette || IntroStudio.DEFAULT_CONFIG.palette;
-        const card = document.createElement('button');
-        card.className = 'preset-card' + (state.meta.presetId === p.id ? ' active' : '');
+        const isFav = favoriteThemeIds.has(p.id);
+        const hasTsh = !!(p.patch && p.patch.fgc && p.patch.fgc.enabled);
+        const has3d = !!(p.patch && p.patch.scene3d && p.patch.scene3d.enabled);
+        const hasFrame = !!(p.patch && p.patch.layout && p.patch.layout.mode && p.patch.layout.mode !== 'none');
+
+        const card = document.createElement('div');
+        card.className = 'tb-card' + (state.meta.presetId === p.id ? ' active' : '');
         card.dataset.presetId = p.id;
         card.innerHTML = `
-          <div class="preset-preview-bar">
+          <div class="tb-card-top">
             <div class="preset-preview-swatches">
               <span style="background:${pal.bg}"></span>
               <span style="background:${pal.colors[0]}"></span>
               <span style="background:${pal.colors[1]}"></span>
               <span style="background:${pal.colors[2]}"></span>
             </div>
-            <span class="preset-tag">${p.tag}</span>
+            <div class="tb-card-badges">
+              ${hasTsh ? '<span class="tb-tech-badge tsh">🥋 TSH</span>' : ''}
+              ${has3d ? '<span class="tb-tech-badge d3">🧊 3D</span>' : ''}
+              ${hasFrame ? '<span class="tb-tech-badge frame">📺 FRAME</span>' : ''}
+              <button class="tb-fav-btn ${isFav ? 'fav' : ''}" title="${isFav ? 'Remove favorite' : 'Favorite theme'}">${isFav ? '★' : '☆'}</button>
+            </div>
           </div>
-          <div class="preset-name">${p.name}</div>
-          <div class="preset-desc">${p.description}</div>
+          <div class="tb-card-title">${p.name}</div>
+          <div class="tb-card-desc">${p.description}</div>
+          <div class="tb-card-tags">
+            ${(p.tags || []).slice(0, 4).map((t) => `<span class="tag-pill ${getThemeTagClass(t)}">${t}</span>`).join('')}
+          </div>
         `;
-        card.addEventListener('click', () => loadPresetById(p.id));
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.tb-fav-btn')) {
+            e.stopPropagation();
+            toggleFavoriteTheme(p.id);
+            return;
+          }
+          loadPresetById(p.id);
+          if (!(keepOpenEl && keepOpenEl.checked)) {
+            closeThemeBrowser();
+          }
+        });
         grid.appendChild(card);
       });
+    }
+
+    const themeBrowserModal = document.getElementById('themeBrowserModal');
+    function openThemeBrowser(opts) {
+      if (opts) {
+        tbState.view = opts.view || 'all';
+        tbState.category = opts.category || 'All';
+        tbState.tags.clear();
+        if (opts.tag) tbState.tags.add(opts.tag);
+        tbState.search = '';
+        const sEl = document.getElementById('tbSearch');
+        if (sEl) sEl.value = '';
+      }
+      renderThemeBrowser();
+      if (themeBrowserModal) themeBrowserModal.classList.add('open');
+      const sEl = document.getElementById('tbSearch');
+      if (sEl) setTimeout(() => sEl.focus(), 40);
+    }
+
+    function closeThemeBrowser() {
+      if (themeBrowserModal) themeBrowserModal.classList.remove('open');
+    }
+
+    function resetThemeBrowserFilters() {
+      tbState.view = 'all';
+      tbState.category = 'All';
+      tbState.tags.clear();
+      tbState.search = '';
+      const sEl = document.getElementById('tbSearch');
+      if (sEl) sEl.value = '';
+      renderThemeBrowser();
+    }
+
+    function bindThemeBrowserEvents() {
+      const btnOpen = document.getElementById('btnOpenThemeBrowser');
+      if (btnOpen) btnOpen.addEventListener('click', () => openThemeBrowser());
+      const btnTop = document.getElementById('btnTopThemeBrowser');
+      if (btnTop) btnTop.addEventListener('click', () => openThemeBrowser());
+      const btnClose = document.getElementById('btnCloseThemeBrowser');
+      if (btnClose) btnClose.addEventListener('click', closeThemeBrowser);
+      if (themeBrowserModal) {
+        themeBrowserModal.addEventListener('click', (e) => {
+          if (e.target === themeBrowserModal) closeThemeBrowser();
+        });
+      }
+      const btnFavActive = document.getElementById('btnFavActiveTheme');
+      if (btnFavActive) {
+        btnFavActive.addEventListener('click', () => {
+          if (state.meta && state.meta.presetId) toggleFavoriteTheme(state.meta.presetId);
+        });
+      }
+      const quickCol = document.getElementById('themeQuickCollections');
+      if (quickCol) {
+        quickCol.addEventListener('click', (e) => {
+          const btn = e.target.closest('.collection-btn');
+          if (!btn) return;
+          if (btn.dataset.quickFav) openThemeBrowser({ view: 'favorites' });
+          else if (btn.dataset.quickTag) openThemeBrowser({ tag: btn.dataset.quickTag });
+        });
+      }
+      const qv = document.getElementById('tbQuickViews');
+      if (qv) {
+        qv.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-tb-view]');
+          if (!btn) return;
+          tbState.view = btn.dataset.tbView;
+          renderThemeBrowser();
+        });
+      }
+      const tbSearch = document.getElementById('tbSearch');
+      if (tbSearch) {
+        tbSearch.addEventListener('input', (e) => {
+          tbState.search = e.target.value;
+          renderThemeBrowser();
+        });
+      }
+      const tbSort = document.getElementById('tbSort');
+      if (tbSort) {
+        tbSort.addEventListener('change', (e) => {
+          tbState.sort = e.target.value;
+          renderThemeBrowser();
+        });
+      }
+      const btnReset = document.getElementById('tbResetFilters');
+      if (btnReset) btnReset.addEventListener('click', resetThemeBrowserFilters);
+      const btnEmptyReset = document.getElementById('tbEmptyReset');
+      if (btnEmptyReset) btnEmptyReset.addEventListener('click', resetThemeBrowserFilters);
     }
 
     function highlightActivePreset() {
       document.querySelectorAll('[data-preset-id]').forEach((el) => {
         el.classList.toggle('active', el.dataset.presetId === state.meta.presetId);
       });
+      updateActiveThemeCard();
     }
 
     function loadPresetById(id) {
@@ -377,6 +694,451 @@
       }
     }
 
+    // ---- FGC / TSH 244-Game Live Asset Browser & Slot Controller ----
+    let activeFgcSlot = 0;
+    let tshCatalog = null;
+    let tshCurrentBaseCfg = null;
+    let tshCurrentPackCfg = null;
+    let tshLoadedKey = '';
+
+    function getActiveFgcSlotObj() {
+      if (!state.fgc || !Array.isArray(state.fgc.slots)) return null;
+      return state.fgc.slots[activeFgcSlot] || state.fgc.slots[0];
+    }
+
+    function setTshStatus(msg, isLoading) {
+      const el = document.getElementById('fgcTshStatus');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('loading', !!isLoading);
+    }
+
+    function updateFgcPreviewUI() {
+      const slot = getActiveFgcSlotObj();
+      if (!slot) return;
+      const imgEl = document.getElementById('fgcPreviewImg');
+      const nameEl = document.getElementById('fgcPreviewName');
+      const metaEl = document.getElementById('fgcPreviewMeta');
+      const src = slot.customDataUrl || slot.imageUrl || '';
+      if (imgEl && imgEl.src !== src) imgEl.src = src;
+      if (nameEl) nameEl.textContent = slot.character || slot.codename || `Fighter ${activeFgcSlot + 1}`;
+      if (metaEl) {
+        if (slot.customDataUrl) {
+          metaEl.textContent = 'Custom uploaded PNG';
+        } else {
+          const eyeStr = slot.eyesightX > 0 ? ` • Eye (${slot.eyesightX},${slot.eyesightY})` : '';
+          metaEl.textContent = `${slot.game || 'tsh'} / ${slot.pack || 'full'} • Skin ${slot.skin || '0'}${eyeStr}`;
+        }
+      }
+    }
+
+    function renderFgcQuickGamePills() {
+      const wrap = document.getElementById('fgcQuickGames');
+      if (!wrap || !IntroStudio.tshLoader) return;
+      const slot = getActiveFgcSlotObj();
+      const curGame = slot ? slot.game : '';
+      wrap.innerHTML = '';
+      IntroStudio.tshLoader.getFeaturedGames().slice(0, 10).forEach((g) => {
+        const btn = document.createElement('button');
+        btn.className = 'fgc-game-pill' + (g.code === curGame ? ' active' : '');
+        btn.textContent = g.short;
+        btn.title = g.label;
+        btn.addEventListener('click', () => {
+          const s = getActiveFgcSlotObj();
+          if (!s) return;
+          const gs = document.getElementById('fgcGameSearch');
+          if (gs) gs.value = '';
+          s.game = g.code;
+          s.customDataUrl = '';
+          state.fgc.enabled = true;
+          s.enabled = true;
+          populateFgcGameSelect();
+          loadTshGameForSlot(g.code, null, null, true);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function populateFgcGameSelect() {
+      const sel = document.getElementById('fgcGameSelect');
+      if (!sel || !tshCatalog) return;
+      const q = (document.getElementById('fgcGameSearch') ? document.getElementById('fgcGameSearch').value : '').trim().toLowerCase();
+      const slot = getActiveFgcSlotObj();
+      const curCode = slot ? slot.game : 'tekken8';
+
+      sel.innerHTML = '';
+      const filtered = tshCatalog.games.filter((g) => {
+        if (!q) return true;
+        return g.name.toLowerCase().includes(q) || g.code.toLowerCase().includes(q);
+      });
+
+      filtered.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g.code;
+        opt.textContent = `${g.name} [${g.code}] (${g.packs.length} packs)`;
+        sel.appendChild(opt);
+      });
+
+      if (Array.from(sel.options).some((o) => o.value === curCode)) {
+        sel.value = curCode;
+      }
+      renderFgcQuickGamePills();
+    }
+
+    function populateFgcPackSelect(gameCode, selectedPack) {
+      const sel = document.getElementById('fgcPackSelect');
+      if (!sel || !tshCatalog) return;
+      const g = tshCatalog.byCode[gameCode];
+      sel.innerHTML = '';
+      if (!g || !g.packs) return;
+      g.packs.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.code;
+        opt.textContent = `${p.name} (${p.code})${p.hasEyesight ? ' 🎯' : ''}`;
+        sel.appendChild(opt);
+      });
+      if (selectedPack && Array.from(sel.options).some((o) => o.value === selectedPack)) {
+        sel.value = selectedPack;
+      } else {
+        sel.value = IntroStudio.tshLoader.pickBestPack(g);
+      }
+    }
+
+    function populateFgcCharSelect(baseCfg, selectedCodename) {
+      const sel = document.getElementById('fgcCharSelect');
+      if (!sel || !baseCfg) return;
+      const q = (document.getElementById('fgcCharSearch') ? document.getElementById('fgcCharSearch').value : '').trim().toLowerCase();
+      sel.innerHTML = '';
+      const list = baseCfg.characters.filter((c) => {
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.codename.toLowerCase().includes(q);
+      });
+      list.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.codename;
+        opt.textContent = c.name;
+        sel.appendChild(opt);
+      });
+      if (selectedCodename && Array.from(sel.options).some((o) => o.value === selectedCodename)) {
+        sel.value = selectedCodename;
+      }
+    }
+
+    function populateFgcSkinSelect(baseCfg, packCfg, codename, selectedSkin) {
+      const sel = document.getElementById('fgcSkinSelect');
+      if (!sel || !IntroStudio.tshLoader) return;
+      const skins = IntroStudio.tshLoader.getAvailableSkins(baseCfg, packCfg, codename);
+      sel.innerHTML = '';
+      skins.forEach((sk) => {
+        const opt = document.createElement('option');
+        opt.value = sk.id;
+        opt.textContent = sk.label;
+        sel.appendChild(opt);
+      });
+      if (selectedSkin && Array.from(sel.options).some((o) => o.value === String(selectedSkin))) {
+        sel.value = String(selectedSkin);
+      }
+    }
+
+    function applyTshSelectionToSlot(gameCode, packCode, codename, skinId, recordHistory) {
+      const slot = getActiveFgcSlotObj();
+      if (!slot || !tshCurrentBaseCfg || !tshCurrentPackCfg || !IntroStudio.tshLoader) return;
+      const resolved = IntroStudio.tshLoader.resolveAssetUrl(gameCode, packCode, tshCurrentPackCfg, codename, skinId);
+      const charInfo = tshCurrentBaseCfg.byCodename[codename];
+      const charName = charInfo ? charInfo.name : codename;
+
+      slot.game = gameCode;
+      slot.pack = packCode;
+      slot.codename = codename;
+      slot.character = charName;
+      slot.skin = String(skinId || '0');
+      slot.imageUrl = resolved.url;
+      slot.fallbackUrl = resolved.fallbackUrl;
+      slot.customDataUrl = '';
+      slot.eyesightX = resolved.eyesightX;
+      slot.eyesightY = resolved.eyesightY;
+      slot.nameplateLabel = charName.toUpperCase();
+      const gInfo = tshCatalog && tshCatalog.byCode[gameCode];
+      slot.nameplateSub = `P${activeFgcSlot + 1} // ${(gInfo ? gInfo.name : gameCode).toUpperCase().slice(0, 18)}`;
+
+      state.fgc.enabled = true;
+      slot.enabled = true;
+      if (activeFgcSlot === 1) state.fgc.presetMode = 'versus';
+
+      engine.setConfig(state, false);
+      syncAllControlsFromState();
+      if (recordHistory) pushHistory();
+      showToast(`🥋 Loaded: ${charName} (${gameCode}/${packCode})`);
+    }
+
+    async function loadTshGameForSlot(gameCode, preferredPack, preferredCodename, autoApplyFirst) {
+      if (!IntroStudio.tshLoader) return;
+      await ensureTshCatalogLoaded(false);
+      if (!tshCatalog) return;
+      const gInfo = tshCatalog.byCode[gameCode] || tshCatalog.games[0];
+      if (!gInfo) return;
+      const actualGame = gInfo.code;
+      const packCode = preferredPack && gInfo.packs.some((p) => p.code === preferredPack)
+        ? preferredPack
+        : IntroStudio.tshLoader.pickBestPack(gInfo);
+
+      populateFgcPackSelect(actualGame, packCode);
+      setTshStatus(`Loading ${actualGame}...`, true);
+
+      try {
+        const [baseCfg, packCfg] = await Promise.all([
+          IntroStudio.tshLoader.fetchBaseConfig(actualGame),
+          IntroStudio.tshLoader.fetchPackConfig(actualGame, packCode)
+        ]);
+        tshCurrentBaseCfg = baseCfg;
+        tshCurrentPackCfg = packCfg;
+        tshLoadedKey = `${actualGame}/${packCode}`;
+
+        const slot = getActiveFgcSlotObj();
+        const targetCode = preferredCodename && baseCfg.byCodename[preferredCodename]
+          ? preferredCodename
+          : (baseCfg.characters[0] ? baseCfg.characters[0].codename : '');
+
+        populateFgcCharSelect(baseCfg, targetCode);
+        populateFgcSkinSelect(baseCfg, packCfg, targetCode, slot ? slot.skin : '0');
+        setTshStatus(`${tshCatalog.total} Games • ${baseCfg.characters.length} Chars`, false);
+
+        if (autoApplyFirst && targetCode) {
+          applyTshSelectionToSlot(actualGame, packCode, targetCode, '0', true);
+        } else {
+          updateFgcPreviewUI();
+        }
+      } catch (err) {
+        setTshStatus('TSH offline / error', false);
+        showToast(`TSH load error: ${err.message || err}`);
+      }
+    }
+
+    async function ensureTshCatalogLoaded(forceRefresh) {
+      if (!IntroStudio.tshLoader) return;
+      if (tshCatalog && !forceRefresh) return;
+      setTshStatus('Syncing 244 games...', true);
+      tshCatalog = await IntroStudio.tshLoader.fetchCatalog(forceRefresh);
+      populateFgcGameSelect();
+      const slot = getActiveFgcSlotObj();
+      if (slot) {
+        await loadTshGameForSlot(slot.game || 'tekken8', slot.pack || 'full', slot.codename || 'kaz', false);
+      } else {
+        setTshStatus(`${tshCatalog.total} Games Ready`, false);
+      }
+    }
+
+    function syncFgcControlsFromState() {
+      const slot = getActiveFgcSlotObj();
+      if (!slot) return;
+      const tabWrap = document.getElementById('fgcSlotTabs');
+      if (tabWrap) {
+        tabWrap.querySelectorAll('[data-fgc-slot]').forEach((b) => {
+          b.classList.toggle('active', parseInt(b.dataset.fgcSlot, 10) === activeFgcSlot);
+        });
+      }
+      document.querySelectorAll('[data-fgc-field]').forEach((el) => {
+        const field = el.dataset.fgcField;
+        const val = slot[field];
+        if (el.type === 'checkbox') el.checked = !!val;
+        else if (el.type === 'color') el.value = normalizeColorForInput(val);
+        else if (val !== undefined && val !== null) el.value = val;
+
+        const badge = document.querySelector(`[data-fgc-val="${field}"]`);
+        if (badge) badge.textContent = formatReadout(val, el.dataset.suffix || '');
+      });
+      renderFgcQuickGamePills();
+      updateFgcPreviewUI();
+    }
+
+    function bindFgcControls() {
+      const slotTabs = document.getElementById('fgcSlotTabs');
+      if (slotTabs) {
+        slotTabs.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-fgc-slot]');
+          if (!btn) return;
+          activeFgcSlot = parseInt(btn.dataset.fgcSlot, 10) || 0;
+          syncFgcControlsFromState();
+          const slot = getActiveFgcSlotObj();
+          if (slot && tshCatalog) {
+            populateFgcGameSelect();
+            loadTshGameForSlot(slot.game || 'tekken8', slot.pack || 'full', slot.codename || '', false);
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-fgc-field]').forEach((el) => {
+        const field = el.dataset.fgcField;
+        const evt = el.type === 'range' || el.type === 'text' || el.type === 'color' ? 'input' : 'change';
+        el.addEventListener(evt, () => {
+          const slot = getActiveFgcSlotObj();
+          if (!slot) return;
+          let val;
+          if (el.type === 'checkbox') val = el.checked;
+          else if (el.type === 'range' || el.type === 'number') val = parseFloat(el.value);
+          else val = el.value;
+          slot[field] = val;
+          if (field === 'enabled' && val && activeFgcSlot === 1) {
+            state.fgc.presetMode = 'versus';
+            state.fgc.enabled = true;
+          }
+          const badge = document.querySelector(`[data-fgc-val="${field}"]`);
+          if (badge) badge.textContent = formatReadout(val, el.dataset.suffix || '');
+          engine.setConfig(state, false);
+          pushHistory();
+        });
+      });
+
+      const gameSearch = document.getElementById('fgcGameSearch');
+      if (gameSearch) {
+        gameSearch.addEventListener('input', () => populateFgcGameSelect());
+      }
+
+      const gameSel = document.getElementById('fgcGameSelect');
+      if (gameSel) {
+        gameSel.addEventListener('change', () => {
+          const gCode = gameSel.value;
+          const charSearch = document.getElementById('fgcCharSearch');
+          if (charSearch) charSearch.value = '';
+          loadTshGameForSlot(gCode, null, null, true);
+        });
+      }
+
+      const packSel = document.getElementById('fgcPackSelect');
+      if (packSel) {
+        packSel.addEventListener('change', () => {
+          const slot = getActiveFgcSlotObj();
+          const gCode = (document.getElementById('fgcGameSelect') && document.getElementById('fgcGameSelect').value) || (slot && slot.game) || 'tekken8';
+          loadTshGameForSlot(gCode, packSel.value, slot ? slot.codename : null, true);
+        });
+      }
+
+      const charSearch = document.getElementById('fgcCharSearch');
+      if (charSearch) {
+        charSearch.addEventListener('input', () => {
+          const slot = getActiveFgcSlotObj();
+          if (tshCurrentBaseCfg) populateFgcCharSelect(tshCurrentBaseCfg, slot ? slot.codename : '');
+        });
+      }
+
+      const charSel = document.getElementById('fgcCharSelect');
+      if (charSel) {
+        charSel.addEventListener('change', () => {
+          const gCode = (document.getElementById('fgcGameSelect') && document.getElementById('fgcGameSelect').value) || 'tekken8';
+          const pCode = (document.getElementById('fgcPackSelect') && document.getElementById('fgcPackSelect').value) || 'full';
+          const cn = charSel.value;
+          if (tshCurrentBaseCfg && tshCurrentPackCfg) {
+            populateFgcSkinSelect(tshCurrentBaseCfg, tshCurrentPackCfg, cn, '0');
+            applyTshSelectionToSlot(gCode, pCode, cn, '0', true);
+          }
+        });
+      }
+
+      const skinSel = document.getElementById('fgcSkinSelect');
+      if (skinSel) {
+        skinSel.addEventListener('change', () => {
+          const gCode = (document.getElementById('fgcGameSelect') && document.getElementById('fgcGameSelect').value) || 'tekken8';
+          const pCode = (document.getElementById('fgcPackSelect') && document.getElementById('fgcPackSelect').value) || 'full';
+          const cn = (document.getElementById('fgcCharSelect') && document.getElementById('fgcCharSelect').value) || '';
+          if (cn) applyTshSelectionToSlot(gCode, pCode, cn, skinSel.value, true);
+        });
+      }
+
+      const btnSwap = document.getElementById('btnFgcSwap');
+      if (btnSwap) {
+        btnSwap.addEventListener('click', () => {
+          if (!state.fgc || !state.fgc.slots || state.fgc.slots.length < 2) return;
+          const a = state.fgc.slots[0];
+          const b = state.fgc.slots[1];
+          const swapKeys = ['game', 'pack', 'character', 'codename', 'skin', 'imageUrl', 'fallbackUrl', 'customDataUrl', 'eyesightX', 'eyesightY', 'nameplateLabel', 'nameplateSub'];
+          swapKeys.forEach((k) => {
+            const tmp = a[k];
+            a[k] = b[k];
+            b[k] = tmp;
+          });
+          applyState(state, true, false);
+          showToast('⇄ Swapped Fighter 1 & Fighter 2');
+        });
+      }
+
+      const btnRand = document.getElementById('btnFgcRandom');
+      if (btnRand) {
+        btnRand.addEventListener('click', async () => {
+          await ensureTshCatalogLoaded(false);
+          if (!tshCurrentBaseCfg || !tshCurrentBaseCfg.characters.length) return;
+          const pool = tshCurrentBaseCfg.characters.filter((c) => c.codename.toLowerCase() !== 'random');
+          const picked = pool[Math.floor(Math.random() * pool.length)] || tshCurrentBaseCfg.characters[0];
+          const gCode = (document.getElementById('fgcGameSelect') && document.getElementById('fgcGameSelect').value) || 'tekken8';
+          const pCode = (document.getElementById('fgcPackSelect') && document.getElementById('fgcPackSelect').value) || 'full';
+          populateFgcCharSelect(tshCurrentBaseCfg, picked.codename);
+          populateFgcSkinSelect(tshCurrentBaseCfg, tshCurrentPackCfg, picked.codename, '0');
+          applyTshSelectionToSlot(gCode, pCode, picked.codename, '0', true);
+        });
+      }
+
+      const btnRefresh = document.getElementById('btnTshRefresh');
+      if (btnRefresh) {
+        btnRefresh.addEventListener('click', async () => {
+          await ensureTshCatalogLoaded(true);
+          showToast(`↻ Synced ${tshCatalog ? tshCatalog.total : 0} TSH games`);
+        });
+      }
+
+      const btnUpload = document.getElementById('btnFgcUpload');
+      const fileUpload = document.getElementById('fileFgcUpload');
+      if (btnUpload && fileUpload) {
+        btnUpload.addEventListener('click', () => fileUpload.click());
+        fileUpload.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const slot = getActiveFgcSlotObj();
+            if (!slot) return;
+            slot.customDataUrl = reader.result;
+            slot.character = f.name.replace(/\.[^.]+$/, '').slice(0, 28);
+            slot.eyesightX = 0;
+            slot.eyesightY = 0;
+            state.fgc.enabled = true;
+            slot.enabled = true;
+            applyState(state, true, false);
+            showToast(`⬆ Custom render loaded: ${slot.character}`);
+          };
+          reader.readAsDataURL(f);
+          fileUpload.value = '';
+        });
+      }
+
+      const btnClearCustom = document.getElementById('btnFgcClearCustom');
+      if (btnClearCustom) {
+        btnClearCustom.addEventListener('click', () => {
+          const slot = getActiveFgcSlotObj();
+          if (!slot) return;
+          slot.customDataUrl = '';
+          applyState(state, true, false);
+          showToast('↺ Switched back to TSH live render');
+        });
+      }
+
+      const btnResetSlot = document.getElementById('btnFgcResetSlot');
+      if (btnResetSlot) {
+        btnResetSlot.addEventListener('click', () => {
+          const slot = getActiveFgcSlotObj();
+          if (!slot) return;
+          slot.x = activeFgcSlot === 0 ? (state.fgc.presetMode === 'versus' ? 24 : 74) : 76;
+          slot.y = 54;
+          slot.scale = 0.96;
+          slot.rotation = 0;
+          slot.opacity = 1.0;
+          slot.cropShape = 'none';
+          slot.bottomFade = 0.22;
+          slot.frameBorder = 0;
+          applyState(state, true, false);
+          showToast('↺ Fighter transform reset');
+        });
+      }
+    }
+
     function syncAllControlsFromState() {
       document.querySelectorAll('[data-path]').forEach((el) => {
         const path = el.dataset.path;
@@ -394,6 +1156,8 @@
         }
       });
       syncOrbitControlsFromState();
+      syncFgcControlsFromState();
+      updateActiveThemeCard();
     }
 
     function bindAllControls() {
@@ -410,6 +1174,10 @@
           if (path === 'palette.text') {
             state.typography.textColor = val;
           }
+          if (path === 'fgc.presetMode' && val === 'versus' && state.fgc && state.fgc.slots && state.fgc.slots[1]) {
+            state.fgc.slots[1].enabled = true;
+            state.fgc.enabled = true;
+          }
           if (path === 'scene3d.solo3DMode' && val) {
             state.scene3d.enabled = true;
             showToast('🧊 Solo 3D Text Mode enabled (100% transparent background)');
@@ -422,7 +1190,7 @@
 
           const needRebuild = path.endsWith('.count') || path.endsWith('.type') || path === 'meta.seed';
           engine.setConfig(state, needRebuild);
-          if (path === 'palette.text' || path === 'scene3d.solo3DMode') {
+          if (path === 'palette.text' || path === 'scene3d.solo3DMode' || path === 'fgc.presetMode') {
             syncAllControlsFromState();
           }
           if (path.startsWith('layout.') || path === 'scene3d.solo3DMode') {
@@ -437,18 +1205,15 @@
     function switchTab(tab) {
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `pane-${tab}`));
+      if (tab === 'fgc') {
+        ensureTshCatalogLoaded(false);
+      }
     }
 
     document.getElementById('tabsNav').addEventListener('click', (e) => {
       const btn = e.target.closest('.tab-btn');
       if (!btn) return;
       switchTab(btn.dataset.tab);
-    });
-
-    // ---- Preset Search ----
-    document.getElementById('presetSearch').addEventListener('input', (e) => {
-      searchQuery = e.target.value;
-      renderPresetGallery();
     });
 
     // ---- Topbar Controls ----
@@ -1043,7 +1808,11 @@
         togglePlay();
       } else if (e.key === 'f' || e.key === 'F') {
         toggleCleanMode();
+      } else if (e.key === 't' || e.key === 'T') {
+        if (themeBrowserModal && themeBrowserModal.classList.contains('open')) closeThemeBrowser();
+        else openThemeBrowser();
       } else if (e.key === 'Escape') {
+        if (themeBrowserModal && themeBrowserModal.classList.contains('open')) closeThemeBrowser();
         if (document.body.classList.contains('clean-mode')) toggleCleanMode(false);
         if (recModal.classList.contains('open')) closeRecModal();
       } else if (e.key === 'r' || e.key === 'R') {
@@ -1060,12 +1829,13 @@
     // ---- Boot ----
     populateFontSelects();
     renderQuickStrip();
-    renderCategoryChips();
-    renderPresetGallery();
+    bindThemeBrowserEvents();
+    renderThemeBrowser();
     renderPaletteLibrary();
     renderSavedPresets();
     bindAllControls();
     bindOrbitControls();
+    bindFgcControls();
     updateCanvasAspect();
     syncAllControlsFromState();
     highlightActivePreset();
@@ -1083,6 +1853,10 @@
             if (recordHistory) pushHistory();
           },
           onSelectJump: (id, tab, cardId) => {
+            if (id === 'fgc0' || id === 'fgc1') {
+              activeFgcSlot = id === 'fgc1' ? 1 : 0;
+              syncFgcControlsFromState();
+            }
             switchTab(tab);
             if (cardId) {
               const cardEl = document.getElementById(cardId);

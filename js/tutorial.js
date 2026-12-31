@@ -26,11 +26,11 @@
           tab: 'temas',
           target: '#canvasFrame',
           body: `
-            <p>Design, animate, and export <strong>stream intros, Starting Soon / Standby screens, and 3D motion graphics</strong> in real time at 60 FPS (2D Canvas + WebGL 3D).</p>
+            <p>Design, animate, and export <strong>stream intros, FGC Standby/VS screens, and 3D motion graphics</strong> in real time at 60 FPS (2D Canvas + WebGL 3D + live TSH renders).</p>
             <ul class="tut-list">
-              <li><strong>Left Stage (✋ Visual Editor):</strong> Click directly on <em>any object</em> (2D Title, 3D Scene, Corner Badge, Countdown, or Background) to <strong>drag it</strong>, <strong>pull its edges/corners to resize</strong>, and auto-jump to its controls on the right.</li>
-              <li><strong>Right Inspector:</strong> <strong>10 dedicated tabs</strong> to fine-tune every detail.</li>
-              <li><strong>Shortcuts:</strong> <code>Space</code> Play/Pause · <code>Arrows</code> Nudge · <code>Alt+Drag</code> 3D Camera · <code>F</code> Clean Fullscreen · <code>R</code> Chaos · <code>Ctrl+Z</code> Undo.</li>
+              <li><strong>Left Stage (✋ Visual Editor):</strong> Click directly on <em>any object</em> (2D Title, 3D Scene, <strong>FGC Fighters</strong>, Corner Badge, Countdown, or Background) to <strong>drag it</strong>, <strong>pull its edges/corners to resize</strong>, and auto-jump to its controls on the right.</li>
+              <li><strong>Right Inspector:</strong> <strong>11 dedicated tabs</strong> to fine-tune every detail.</li>
+              <li><strong>Shortcuts:</strong> <code>T</code> Theme Browser · <code>Space</code> Play/Pause · <code>Arrows</code> Nudge · <code>Alt+Drag</code> 3D Camera · <code>F</code> Clean Fullscreen · <code>R</code> Chaos · <code>Ctrl+Z</code> Undo.</li>
             </ul>
             <p class="tut-tip">💡 You can tweak any slider or button while this guide is open, or click <strong>Exit Tutorial</strong> above at any time.</p>
           `
@@ -51,22 +51,40 @@
           `
         },
         {
-          chapter: '03 · 53 Themes',
-          title: 'Theme Gallery (53 Styles) & Quick Strip',
+          chapter: '03 · Theme Browser',
+          title: 'Clean Theme Browser (61 Themes & Tag Filters)',
           tab: 'temas',
-          target: '#pane-temas .panel-card:first-child',
+          target: '#activeThemeCard',
           body: `
-            <p>Browse <strong>53 complete universes</strong> (each configures shapes, palettes, fonts, 3D, HUDs, and optical post-FX in one click):</p>
+            <p>Keep the sidebar clutter-free while exploring <strong>61 complete universes</strong>:</p>
             <ul class="tut-list">
-              <li><strong>Category filters:</strong> <em>Editorial / Culture</em> (Warm Riso, A24 Cinema, Cozy Botanical, Punk, Hip-Hop), <em>Fighting</em> (Tekken, SF6, Fatal Fury), <em>Shooters</em> (COD, Apex, Valorant, Battlefield, The Finals), <em>GTA</em>, <em>Aesthetic</em> (Frutiger Aero, Tokyo Lo-Fi VHS, Persona, Cyberpunk), <em>Chrome &amp; Digital Art</em>, <em>3D Chrome &amp; Orbits</em>, and <em>Broadcast Layouts</em>.</li>
-              <li><strong>Search bar:</strong> Type any keyword (e.g. <code>aero</code>, <code>3d</code>, <code>editorial</code>, <code>vhs</code>) to filter instantly.</li>
+              <li><strong>🗂 Browse All Themes (Key <code>T</code>):</strong> Opens the wide Theme Browser modal with live search, category counts, <strong>multi-tag filtering</strong> (<code>FGC</code>, <code>TSH Renders</code>, <code>Tekken 8</code>, <code>SF6</code>, <code>CotW</code>, <code>2XKO</code>, <code>3D Chrome</code>, <code>Broadcast Frame</code>...), sorting, and <strong>★ Favorites</strong>.</li>
+              <li><strong>Quick Collections:</strong> Jump directly into FGC Hub, TSH Renders, 3D Chrome, Broadcast Frames, Editorial, or your Favorites in one click.</li>
+              <li><strong>Live Preview Toggle:</strong> Keep the Theme Browser open while clicking presets to audition them behind the modal in real time.</li>
             </ul>
           `,
           demoLabel: '✨ Try: Warm Riso Studio',
           demoPreset: 'la-persiana'
         },
         {
-          chapter: '04 · Mutator & Saving',
+          chapter: '04 · FGC & TSH (244 Games) 🥋',
+          title: 'Live TSH Character Renders (Tekken 8, SF6, CotW, 2XKO + 240 More)',
+          tab: 'fgc',
+          target: '#fgcSlotCard',
+          scrollCard: true,
+          body: `
+            <p>Stream official PNG character renders directly from <strong>Tournament Stream Helper (TSH)</strong> across <strong>244 fighting games</strong> — zero manual downloads required:</p>
+            <ul class="tut-list">
+              <li><strong>Solo Main or VS / Tag Duo:</strong> Place 1 main fighter or 2 fighters head-to-head with diagonal VS slices, lightning/slash dividers, VS emblems, and pro nameplates.</li>
+              <li><strong>🎯 Smart TSH Eyesights:</strong> Uses official TSH eyesight coordinates to frame any character cleanly, plus full control over scale, rotation, flip, comic sticker outlines, rim-light aura, duotone, bottom fade, and fighting-stance animations.</li>
+              <li><strong>Direct Drag &amp; Scale:</strong> Click any fighter right on the canvas to reposition or resize them with the Gizmo, or upload your own custom PNG!</li>
+            </ul>
+          `,
+          demoLabel: '✨ Try: 2XKO Duo Tag (TSH)',
+          demoPreset: 'fgc-2xko-tag'
+        },
+        {
+          chapter: '05 · Mutator & Saving',
           title: 'Creative Mutator & Custom Presets',
           tab: 'temas',
           target: '#mutAll',
