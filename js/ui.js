@@ -157,6 +157,7 @@
       }
       saveFavoriteIds();
       updateActiveThemeCard();
+      renderInlineThemeGallery();
       renderThemeBrowser();
       renderQuickStrip();
     }
@@ -169,6 +170,154 @@
       sort: 'featured'
     };
 
+    // ---- Live 16:9 Offscreen Thumbnail Generator (Lazy + Zero Extra Network) ----
+    const thumbCache = new Map();
+    const thumbQueue = [];
+    const thumbQueuedSet = new Set();
+    let thumbProcessing = false;
+    let thumbEngine = null;
+    let thumbCanvas = null;
+
+    function getThumbEngine() {
+      if (thumbEngine) return thumbEngine;
+      thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = 320;
+      thumbCanvas.height = 180;
+      const bootCfg = IntroStudio.buildConfig(IntroStudio.PRESETS[0].patch);
+      bootCfg.meta.width = 320;
+      bootCfg.meta.height = 180;
+      thumbEngine = new IntroStudio.IntroEngine(thumbCanvas, bootCfg);
+      thumbEngine.isExportMode = true;
+      return thumbEngine;
+    }
+
+    function renderPresetThumbnailDataUrl(preset) {
+      const te = getThumbEngine();
+      const cfg = IntroStudio.buildConfig(preset.patch);
+      cfg.meta.width = 320;
+      cfg.meta.height = 180;
+      if (cfg.fx) {
+        cfg.fx.bloomAmount = 0;
+        cfg.fx.chromaticAmount = 0;
+      }
+      // Avoid creating a second WebGL context for thumbnails: render crisp 2D chrome fallback for 3D themes
+      const was3D = !!(cfg.scene3d && cfg.scene3d.enabled);
+      if (was3D) {
+        cfg.scene3d.enabled = false;
+        cfg.scene3d.solo3DMode = false;
+        cfg.typography.hide2DText = false;
+        cfg.typography.fillMode = 'chrome';
+        cfg.typography.strokeWidth = Math.max(cfg.typography.strokeWidth || 0, 4);
+      }
+      // Strict zero-network rule for thumbnails: only paint FGC renders already loaded in main engine cache!
+      const hadFgc = !!(cfg.fgc && cfg.fgc.enabled);
+      if (hadFgc && cfg.fgc.slots) {
+        let anyCached = false;
+        cfg.fgc.slots.forEach((sl) => {
+          const src = sl && (sl.customDataUrl || sl.imageUrl);
+          if (src && engine && engine._fgcCache && engine._fgcCache.has(src)) {
+            const cachedEntry = engine._fgcCache.get(src);
+            if (cachedEntry && cachedEntry.loaded) {
+              te._fgcCache.set(src, cachedEntry);
+              anyCached = true;
+            }
+          }
+        });
+        if (!anyCached) {
+          // Keep FGC dividers/VS badge visible without triggering unrequested network fetches
+          cfg.fgc.slots.forEach((sl) => {
+            if (sl) { sl.imageUrl = ''; sl.customDataUrl = ''; }
+          });
+        }
+      }
+
+      te.setConfig(cfg, true);
+      te.time = 1.6;
+      te.render();
+
+      // Draw subtle orbital ring accent on 3D thumbnails so 3D themes look instantly recognizable
+      if (was3D) {
+        const tctx = thumbCanvas.getContext('2d');
+        tctx.save();
+        tctx.translate(160, 90);
+        tctx.rotate(-0.32);
+        tctx.strokeStyle = 'rgba(255,255,255,0.68)';
+        tctx.lineWidth = 2.5;
+        tctx.beginPath();
+        tctx.ellipse(0, 0, 118, 34, 0, 0, Math.PI * 2);
+        tctx.stroke();
+        tctx.restore();
+      }
+      try {
+        return thumbCanvas.toDataURL('image/jpeg', 0.8);
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function pumpThumbQueue() {
+      if (thumbProcessing || !thumbQueue.length) return;
+      thumbProcessing = true;
+      const runNext = () => {
+        const item = thumbQueue.shift();
+        if (!item) {
+          thumbProcessing = false;
+          return;
+        }
+        thumbQueuedSet.delete(item.id);
+        let url = thumbCache.get(item.id);
+        if (!url) {
+          const preset = IntroStudio.PRESETS.find((p) => p.id === item.id);
+          if (preset) {
+            url = renderPresetThumbnailDataUrl(preset);
+            if (url) thumbCache.set(item.id, url);
+          }
+        }
+        if (url) {
+          document.querySelectorAll(`img[data-thumb-id="${item.id}"]`).forEach((im) => {
+            im.src = url;
+          });
+        }
+        if (thumbQueue.length) {
+          setTimeout(runNext, 16);
+        } else {
+          thumbProcessing = false;
+        }
+      };
+      setTimeout(runNext, 8);
+    }
+
+    function queuePresetThumb(presetId) {
+      if (!presetId || thumbCache.has(presetId) || thumbQueuedSet.has(presetId)) return;
+      thumbQueuedSet.add(presetId);
+      thumbQueue.push({ id: presetId });
+      pumpThumbQueue();
+    }
+
+    let thumbObserver = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      thumbObserver = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            const pid = en.target.dataset.thumbId;
+            if (pid) queuePresetThumb(pid);
+            thumbObserver.unobserve(en.target);
+          }
+        });
+      }, { rootMargin: '120px' });
+    }
+
+    function attachThumbImage(imgEl, presetId) {
+      imgEl.dataset.thumbId = presetId;
+      if (thumbCache.has(presetId)) {
+        imgEl.src = thumbCache.get(presetId);
+      } else if (thumbObserver) {
+        thumbObserver.observe(imgEl);
+      } else {
+        queuePresetThumb(presetId);
+      }
+    }
+
     function getThemeTagClass(tag) {
       if (tag === 'TSH Renders') return 'tsh';
       if (tag === 'FGC' || tag === 'Tekken 8' || tag === 'SF6' || tag === 'CotW' || tag === '2XKO' || tag === 'VS Matchup') return 'fgc';
@@ -179,36 +328,126 @@
     function updateActiveThemeCard() {
       const totalEl = document.getElementById('themeTotalCount');
       if (totalEl) totalEl.textContent = String(IntroStudio.PRESETS.length);
-      const favQ = document.getElementById('favQuickCount');
-      if (favQ) favQ.textContent = `${favoriteThemeIds.size} saved`;
-
-      const preset = IntroStudio.PRESETS.find((p) => p.id === state.meta.presetId) || null;
-      const pal = state.palette || IntroStudio.DEFAULT_CONFIG.palette;
-
-      const sw = document.getElementById('activeThemeSwatches');
-      if (sw) {
-        const cols = [pal.bg, pal.colors[0], pal.colors[1], pal.colors[2], pal.accent || pal.colors[3]];
-        sw.innerHTML = cols.map((c) => `<span style="background:${c}"></span>`).join('');
-      }
-      const nameEl = document.getElementById('activeThemeName');
-      if (nameEl) nameEl.textContent = (preset && preset.name) || state.meta.name || 'Custom Theme';
-      const catEl = document.getElementById('activeThemeCat');
-      if (catEl) catEl.textContent = (preset && preset.category) || 'Custom';
-      const badgeEl = document.getElementById('activeThemeBadge');
-      if (badgeEl) badgeEl.textContent = (preset && preset.tag) || 'CUSTOM';
-      const descEl = document.getElementById('activeThemeDesc');
-      if (descEl) descEl.textContent = (preset && preset.description) || 'Customized motion-graphics setup.';
-      const tagsEl = document.getElementById('activeThemeTags');
-      if (tagsEl) {
-        const tags = (preset && preset.tags) || [];
-        tagsEl.innerHTML = tags.map((t) => `<span class="tag-pill ${getThemeTagClass(t)}">${t}</span>`).join('');
-      }
       const favBtn = document.getElementById('btnFavActiveTheme');
       if (favBtn) {
-        const isFav = !!(preset && favoriteThemeIds.has(preset.id));
-        favBtn.textContent = isFav ? '★ Favorited' : '☆ Favorite';
+        const isFav = !!(state.meta && state.meta.presetId && favoriteThemeIds.has(state.meta.presetId));
+        favBtn.textContent = isFav ? '★' : '☆';
         favBtn.classList.toggle('active', isFav);
       }
+    }
+
+    function populateInlineFilterControls() {
+      const catSel = document.getElementById('inlineCatSelect');
+      if (catSel) {
+        const all = IntroStudio.PRESETS;
+        const cats = ['All', ...Array.from(new Set(all.map((p) => p.category)))];
+        catSel.innerHTML = '';
+        cats.forEach((c) => {
+          const count = c === 'All' ? all.length : all.filter((p) => p.category === c).length;
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c === 'All' ? `All Categories (${count})` : `${c} (${count})`;
+          catSel.appendChild(opt);
+        });
+        catSel.value = tbState.category;
+      }
+      const viewSel = document.getElementById('inlineViewSelect');
+      if (viewSel) viewSel.value = tbState.view;
+
+      const tagWrap = document.getElementById('inlineTagChips');
+      if (tagWrap) {
+        const tags = IntroStudio.THEME_TAGS || [];
+        tagWrap.innerHTML = '';
+        tags.forEach((t) => {
+          const chip = document.createElement('button');
+          chip.className = 'tb-tag-chip' + (tbState.tags.has(t) ? ' active' : '');
+          chip.textContent = t;
+          chip.addEventListener('click', () => {
+            if (tbState.tags.has(t)) tbState.tags.delete(t);
+            else tbState.tags.add(t);
+            renderInlineThemeGallery();
+          });
+          tagWrap.appendChild(chip);
+        });
+      }
+    }
+
+    function renderInlineThemeGallery() {
+      const grid = document.getElementById('inlinePresetGrid');
+      if (!grid) return;
+
+      const catSel = document.getElementById('inlineCatSelect');
+      if (catSel && catSel.value !== tbState.category) catSel.value = tbState.category;
+      const viewSel = document.getElementById('inlineViewSelect');
+      if (viewSel && viewSel.value !== tbState.view) viewSel.value = tbState.view;
+      const searchEl = document.getElementById('inlineThemeSearch');
+      if (searchEl && searchEl.value !== tbState.search) searchEl.value = tbState.search;
+
+      const tagWrap = document.getElementById('inlineTagChips');
+      if (tagWrap) {
+        tagWrap.querySelectorAll('.tb-tag-chip').forEach((ch) => {
+          ch.classList.toggle('active', tbState.tags.has(ch.textContent));
+        });
+      }
+      const activeTagCountEl = document.getElementById('inlineActiveTagCount');
+      if (activeTagCountEl) {
+        activeTagCountEl.textContent = tbState.tags.size ? `(${tbState.tags.size})` : '';
+      }
+
+      const filtered = getFilteredThemes();
+      const countEl = document.getElementById('inlineThemeCount');
+      if (countEl) countEl.textContent = `${filtered.length} / ${IntroStudio.PRESETS.length}`;
+      const resetBtn = document.getElementById('btnInlineResetFilters');
+      if (resetBtn) {
+        const hasFilters = tbState.view !== 'all' || tbState.category !== 'All' || tbState.tags.size > 0 || tbState.search.trim().length > 0;
+        resetBtn.style.display = hasFilters ? '' : 'none';
+      }
+
+      grid.innerHTML = '';
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:18px 8px; color:var(--text-2); font-size:11px;">No themes match these filters.</div>`;
+        return;
+      }
+
+      filtered.forEach((p) => {
+        const pal = p.patch.palette || IntroStudio.DEFAULT_CONFIG.palette;
+        const isFav = favoriteThemeIds.has(p.id);
+        const hasTsh = !!(p.patch && p.patch.fgc && p.patch.fgc.enabled);
+        const has3d = !!(p.patch && p.patch.scene3d && p.patch.scene3d.enabled);
+        const hasFrame = !!(p.patch && p.patch.layout && p.patch.layout.mode && p.patch.layout.mode !== 'none');
+
+        const card = document.createElement('div');
+        card.className = 'thumb-card' + (state.meta.presetId === p.id ? ' active' : '');
+        card.dataset.presetId = p.id;
+        card.title = p.description;
+        card.innerHTML = `
+          <div class="thumb-media" style="background: linear-gradient(135deg, ${pal.bg}, ${pal.bg2 || pal.colors[0]});">
+            <img alt="${p.name}" />
+            <div class="thumb-media-badges">
+              ${hasTsh ? '<span class="tb-tech-badge tsh">🥋 TSH</span>' : ''}
+              ${has3d ? '<span class="tb-tech-badge d3">🧊 3D</span>' : ''}
+              ${hasFrame ? '<span class="tb-tech-badge frame">📺</span>' : ''}
+            </div>
+            <button class="thumb-fav-btn ${isFav ? 'fav' : ''}" title="${isFav ? 'Remove favorite' : 'Favorite'}">${isFav ? '★' : '☆'}</button>
+          </div>
+          <div class="thumb-info">
+            <div class="thumb-title">${p.name}</div>
+            <div class="thumb-meta">${p.tag}</div>
+          </div>
+        `;
+        const imgEl = card.querySelector('img');
+        attachThumbImage(imgEl, p.id);
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.thumb-fav-btn')) {
+            e.stopPropagation();
+            toggleFavoriteTheme(p.id);
+            return;
+          }
+          loadPresetById(p.id);
+        });
+        grid.appendChild(card);
+      });
     }
 
     function renderQuickStrip() {
@@ -379,19 +618,14 @@
         card.className = 'tb-card' + (state.meta.presetId === p.id ? ' active' : '');
         card.dataset.presetId = p.id;
         card.innerHTML = `
-          <div class="tb-card-top">
-            <div class="preset-preview-swatches">
-              <span style="background:${pal.bg}"></span>
-              <span style="background:${pal.colors[0]}"></span>
-              <span style="background:${pal.colors[1]}"></span>
-              <span style="background:${pal.colors[2]}"></span>
-            </div>
-            <div class="tb-card-badges">
+          <div class="thumb-media" style="background: linear-gradient(135deg, ${pal.bg}, ${pal.bg2 || pal.colors[0]});">
+            <img alt="${p.name}" />
+            <div class="thumb-media-badges">
               ${hasTsh ? '<span class="tb-tech-badge tsh">🥋 TSH</span>' : ''}
               ${has3d ? '<span class="tb-tech-badge d3">🧊 3D</span>' : ''}
               ${hasFrame ? '<span class="tb-tech-badge frame">📺 FRAME</span>' : ''}
-              <button class="tb-fav-btn ${isFav ? 'fav' : ''}" title="${isFav ? 'Remove favorite' : 'Favorite theme'}">${isFav ? '★' : '☆'}</button>
             </div>
+            <button class="thumb-fav-btn tb-fav-btn ${isFav ? 'fav' : ''}" title="${isFav ? 'Remove favorite' : 'Favorite theme'}">${isFav ? '★' : '☆'}</button>
           </div>
           <div class="tb-card-title">${p.name}</div>
           <div class="tb-card-desc">${p.description}</div>
@@ -399,6 +633,7 @@
             ${(p.tags || []).slice(0, 4).map((t) => `<span class="tag-pill ${getThemeTagClass(t)}">${t}</span>`).join('')}
           </div>
         `;
+        attachThumbImage(card.querySelector('img'), p.id);
         card.addEventListener('click', (e) => {
           if (e.target.closest('.tb-fav-btn')) {
             e.stopPropagation();
@@ -442,10 +677,48 @@
       tbState.search = '';
       const sEl = document.getElementById('tbSearch');
       if (sEl) sEl.value = '';
+      const isEl = document.getElementById('inlineThemeSearch');
+      if (isEl) isEl.value = '';
+      renderInlineThemeGallery();
       renderThemeBrowser();
     }
 
     function bindThemeBrowserEvents() {
+      populateInlineFilterControls();
+
+      const inlineSearch = document.getElementById('inlineThemeSearch');
+      if (inlineSearch) {
+        inlineSearch.addEventListener('input', (e) => {
+          tbState.search = e.target.value;
+          renderInlineThemeGallery();
+        });
+      }
+      const inlineCat = document.getElementById('inlineCatSelect');
+      if (inlineCat) {
+        inlineCat.addEventListener('change', (e) => {
+          tbState.category = e.target.value;
+          renderInlineThemeGallery();
+        });
+      }
+      const inlineView = document.getElementById('inlineViewSelect');
+      if (inlineView) {
+        inlineView.addEventListener('change', (e) => {
+          tbState.view = e.target.value;
+          renderInlineThemeGallery();
+        });
+      }
+      const btnToggleTags = document.getElementById('btnToggleInlineTags');
+      const inlineTagWrap = document.getElementById('inlineTagChips');
+      if (btnToggleTags && inlineTagWrap) {
+        btnToggleTags.addEventListener('click', () => {
+          const open = inlineTagWrap.style.display === 'none';
+          inlineTagWrap.style.display = open ? 'flex' : 'none';
+          btnToggleTags.classList.toggle('active', open);
+        });
+      }
+      const btnInlineReset = document.getElementById('btnInlineResetFilters');
+      if (btnInlineReset) btnInlineReset.addEventListener('click', resetThemeBrowserFilters);
+
       const btnOpen = document.getElementById('btnOpenThemeBrowser');
       if (btnOpen) btnOpen.addEventListener('click', () => openThemeBrowser());
       const btnTop = document.getElementById('btnTopThemeBrowser');
@@ -463,21 +736,13 @@
           if (state.meta && state.meta.presetId) toggleFavoriteTheme(state.meta.presetId);
         });
       }
-      const quickCol = document.getElementById('themeQuickCollections');
-      if (quickCol) {
-        quickCol.addEventListener('click', (e) => {
-          const btn = e.target.closest('.collection-btn');
-          if (!btn) return;
-          if (btn.dataset.quickFav) openThemeBrowser({ view: 'favorites' });
-          else if (btn.dataset.quickTag) openThemeBrowser({ tag: btn.dataset.quickTag });
-        });
-      }
       const qv = document.getElementById('tbQuickViews');
       if (qv) {
         qv.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-tb-view]');
           if (!btn) return;
           tbState.view = btn.dataset.tbView;
+          renderInlineThemeGallery();
           renderThemeBrowser();
         });
       }
@@ -485,6 +750,7 @@
       if (tbSearch) {
         tbSearch.addEventListener('input', (e) => {
           tbState.search = e.target.value;
+          renderInlineThemeGallery();
           renderThemeBrowser();
         });
       }
@@ -492,6 +758,7 @@
       if (tbSort) {
         tbSort.addEventListener('change', (e) => {
           tbState.sort = e.target.value;
+          renderInlineThemeGallery();
           renderThemeBrowser();
         });
       }
@@ -1168,11 +1435,19 @@
             setTshStatus('⚡ Loaded from Cache', false);
             updateFgcPreviewUI();
             updateFgcCacheStatsUI();
+            if (state.meta && state.meta.presetId) {
+              thumbCache.delete(state.meta.presetId);
+              setTimeout(() => queuePresetThumb(state.meta.presetId), 120);
+            }
           } else if (ev.state === 'downloaded') {
             const kb = Math.max(1, Math.round((ev.bytes || 0) / 1024));
             setTshStatus(`✓ Cached (${kb} KB)`, false);
             updateFgcPreviewUI();
             updateFgcCacheStatsUI();
+            if (state.meta && state.meta.presetId) {
+              thumbCache.delete(state.meta.presetId);
+              setTimeout(() => queuePresetThumb(state.meta.presetId), 120);
+            }
           } else if (ev.state === 'cleared') {
             setTshStatus('Cache cleared', false);
             updateFgcCacheStatsUI();
@@ -1873,6 +2148,7 @@
     populateFontSelects();
     renderQuickStrip();
     bindThemeBrowserEvents();
+    renderInlineThemeGallery();
     renderThemeBrowser();
     renderPaletteLibrary();
     renderSavedPresets();

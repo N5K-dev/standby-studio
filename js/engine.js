@@ -108,6 +108,7 @@
         this._fgcCache = new Map();
         this._fgcOffscreen = document.createElement('canvas');
         this._fgcOffCtx = this._fgcOffscreen.getContext('2d');
+        this._stageProj = { scale: 1, offX: 0, offY: 0 };
 
         this.resize(config.meta.width || 1920, config.meta.height || 1080);
         this._syncFgcImages();
@@ -659,14 +660,50 @@
         this._renderStandby(ctx, w, h, t);
 
         // 5.5 Broadcast Layout Compositor ("Anchor + Cartridge" frames)
+        this._stageProj = { scale: 1, offX: 0, offY: 0 };
         if (metrics && metrics.active && layoutRT) {
           let snap = null;
           if (!metrics.fullBleedStage) {
             this._stageCtx.clearRect(0, 0, w, h);
             this._stageCtx.drawImage(this.canvas, 0, 0);
             snap = this._stageCanvas;
+            const sr = metrics.stageRect;
+            const projScale = Math.max(sr.w / w, sr.h / h);
+            const projOffX = sr.cx - (w * projScale) * 0.5;
+            const projOffY = sr.cy - (h * projScale) * 0.5;
+            this._stageProj = { scale: projScale, offX: projOffX, offY: projOffY, sr };
+            // Remap all interactive Gizmo bounds from stage-space into final composited screen-space!
+            const keys = Object.keys(this._lastBounds);
+            for (let ki = 0; ki < keys.length; ki++) {
+              const b = this._lastBounds[keys[ki]];
+              if (!b) continue;
+              const nx1 = projOffX + b.x * projScale;
+              const ny1 = projOffY + b.y * projScale;
+              const nx2 = nx1 + b.w * projScale;
+              const ny2 = ny1 + b.h * projScale;
+              const cx1 = clamp(nx1, sr.x, sr.x + sr.w);
+              const cy1 = clamp(ny1, sr.y, sr.y + sr.h);
+              const cx2 = clamp(nx2, sr.x, sr.x + sr.w);
+              const cy2 = clamp(ny2, sr.y, sr.y + sr.h);
+              if (cx2 - cx1 > 12 && cy2 - cy1 > 12) {
+                b.x = Math.round(cx1);
+                b.y = Math.round(cy1);
+                b.w = Math.round(cx2 - cx1);
+                b.h = Math.round(cy2 - cy1);
+              } else {
+                b.x = Math.round(nx1);
+                b.y = Math.round(ny1);
+                b.w = Math.round(b.w * projScale);
+                b.h = Math.round(b.h * projScale);
+              }
+            }
           }
           layoutRT.renderLayoutChrome(ctx, w, h, t, cfg, metrics, snap, this.audio, this.countdownRemaining);
+        }
+
+        // 5.8 Universal Customizable Overlay Border / Frame (available on EVERY theme & overlay!)
+        if (cfg.fx && cfg.fx.frameEnabled) {
+          this._renderGlobalBorder(ctx, w, h, t, bassKick);
         }
 
         // 6. Post-Processing Optical FX & Grain (alpha-preserving when transparent!)
@@ -3645,13 +3682,15 @@
           ? `brightness(${br.toFixed(2)}) contrast(${co.toFixed(2)}) saturate(${sa.toFixed(2)}) hue-rotate(${Math.round(hu)}deg)`
           : 'none';
 
-        // Compute cropped/framed box dimensions (used for crop shapes AND Gizmo selection box)
+        // Compute cropped/framed box dimensions (used for crop shapes AND exact Gizmo selection box)
         const cropShape = slot.cropShape || 'none';
         const hasCrop = cropShape !== 'none' && cropShape !== 'bottom-fade';
-        const boxW = hasCrop ? clamp(h * 0.56 * userScale * sMul, 160, w * 0.65) : clamp(targetW * 0.72, 160, w * 0.78);
-        const boxH = hasCrop ? clamp(h * 0.78 * userScale * sMul, 200, h * 0.96) : clamp(targetH * 0.86, 200, h * 0.96);
-        const boxX = drawCx - boxW * 0.5;
-        const boxY = drawCy - boxH * 0.5;
+        const visCx = hasCrop ? drawCx : (drawCx + eyeOffX * flipSign);
+        const visCy = hasCrop ? drawCy : (drawCy + eyeOffY);
+        const boxW = hasCrop ? clamp(h * 0.56 * userScale * sMul, 160, w * 0.65) : clamp(targetW * 0.66, 150, w * 0.78);
+        const boxH = hasCrop ? clamp(h * 0.78 * userScale * sMul, 200, h * 0.96) : clamp(targetH * 0.86, 180, h * 0.96);
+        const boxX = visCx - boxW * 0.5;
+        const boxY = visCy - boxH * 0.5;
 
         // Register clickable & draggable Gizmo bounds
         const slotId = `fgc${idx}`;
@@ -3951,6 +3990,102 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(text, -2 * sc, 3 * sc);
+        ctx.restore();
+      }
+
+      // ---- UNIVERSAL CUSTOMIZABLE OVERLAY BORDER / FRAME ----
+      _renderGlobalBorder(ctx, w, h, t, bassKick) {
+        const fx = this.config.fx || {};
+        const pal = this.config.palette || {};
+        const sc = Math.min(w, h) / 1080;
+        const style = fx.frameStyle || 'solid';
+        const lw = Math.max(1, (fx.frameWidth != null ? fx.frameWidth : 4) * sc);
+        const inset = Math.max(0, (fx.frameInset != null ? fx.frameInset : 18) * sc);
+        const rad = Math.max(0, (fx.frameRadius != null ? fx.frameRadius : 16) * sc);
+        const col1 = fx.frameUseAccent !== false ? (pal.accent || fx.frameColor || '#FF2A55') : (fx.frameColor || '#FF2A55');
+        const col2 = fx.frameColor2 || (pal.colors && pal.colors[1]) || '#00F0FF';
+        const glow = clamp(fx.frameGlow != null ? fx.frameGlow : 0.45, 0, 1);
+        const alpha = clamp(fx.frameOpacity != null ? fx.frameOpacity : 0.92, 0.05, 1);
+
+        const x = inset + lw * 0.5;
+        const y = inset + lw * 0.5;
+        const bw = Math.max(40, w - (inset * 2 + lw));
+        const bh = Math.max(40, h - (inset * 2 + lw));
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        if (glow > 0.02 || style === 'neon-glow') {
+          ctx.shadowColor = col1;
+          ctx.shadowBlur = (style === 'neon-glow' ? 28 : 18) * sc * Math.max(0.25, glow) * (1 + bassKick * 0.35);
+        }
+
+        if (style === 'gradient') {
+          const ang = (t * 0.35) % (Math.PI * 2);
+          const gx = Math.cos(ang) * w * 0.5;
+          const gy = Math.sin(ang) * h * 0.5;
+          const grad = ctx.createLinearGradient(w * 0.5 - gx, h * 0.5 - gy, w * 0.5 + gx, h * 0.5 + gy);
+          grad.addColorStop(0, col1);
+          grad.addColorStop(0.5, col2);
+          grad.addColorStop(1, col1);
+          ctx.strokeStyle = grad;
+        } else {
+          ctx.strokeStyle = col1;
+        }
+
+        if (style === 'corners') {
+          const len = Math.min(bw, bh) * 0.11;
+          ctx.beginPath();
+          // TL
+          ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+          // TR
+          ctx.moveTo(x + bw - len, y); ctx.lineTo(x + bw, y); ctx.lineTo(x + bw, y + len);
+          // BR
+          ctx.moveTo(x + bw, y + bh - len); ctx.lineTo(x + bw, y + bh); ctx.lineTo(x + bw - len, y + bh);
+          // BL
+          ctx.moveTo(x + len, y + bh); ctx.lineTo(x, y + bh); ctx.lineTo(x, y + bh - len);
+          ctx.stroke();
+        } else if (style === 'chamfer') {
+          const cut = Math.max(14 * sc, rad * 1.4);
+          ctx.beginPath();
+          ctx.moveTo(x + cut, y);
+          ctx.lineTo(x + bw - cut, y);
+          ctx.lineTo(x + bw, y + cut);
+          ctx.lineTo(x + bw, y + bh - cut);
+          ctx.lineTo(x + bw - cut, y + bh);
+          ctx.lineTo(x + cut, y + bh);
+          ctx.lineTo(x, y + bh - cut);
+          ctx.lineTo(x, y + cut);
+          ctx.closePath();
+          ctx.stroke();
+        } else if (style === 'double') {
+          ctx.beginPath();
+          ctx.roundRect(x, y, bw, bh, rad);
+          ctx.stroke();
+          const gap = Math.max(6 * sc, lw * 2.2);
+          ctx.strokeStyle = col2;
+          ctx.lineWidth = Math.max(1, lw * 0.55);
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.roundRect(x + gap, y + gap, Math.max(20, bw - gap * 2), Math.max(20, bh - gap * 2), Math.max(0, rad - gap * 0.5));
+          ctx.stroke();
+        } else {
+          if (style === 'dashed') {
+            ctx.setLineDash([18 * sc, 12 * sc]);
+          }
+          ctx.beginPath();
+          ctx.roundRect(x, y, bw, bh, rad);
+          ctx.stroke();
+          if (style === 'neon-glow') {
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = Math.max(1, lw * 0.35);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
       }
     }

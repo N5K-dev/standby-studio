@@ -90,38 +90,38 @@
         </nav>
 
         <div class="inspector-body">
-          <!-- TAB 1: THEMES & MUTATOR (CLEAN REWORKED HUD) -->
+          <!-- TAB 1: THEMES & MUTATOR (INLINE LIVE-THUMBNAIL GALLERY + CLEAN FILTERS) -->
           <div class="tab-pane active" id="pane-temas">
-            <div class="panel-card active-theme-card" id="activeThemeCard">
+            <div class="panel-card inline-themes-card" id="activeThemeCard">
               <div class="panel-card-header">
-                <span class="panel-title">Active Theme</span>
-                <button class="btn btn-sm" id="btnFavActiveTheme" title="Add/remove from favorites">☆ Favorite</button>
-              </div>
-              <div class="active-theme-swatches" id="activeThemeSwatches"></div>
-              <div class="active-theme-head">
-                <div>
-                  <div class="active-theme-name" id="activeThemeName">Warm Riso Studio</div>
-                  <div class="active-theme-cat" id="activeThemeCat">Editorial / Culture</div>
+                <span class="panel-title">Themes (<span id="themeTotalCount">61</span>)</span>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  <button class="btn btn-sm" id="btnFavActiveTheme" title="Favorite active theme">☆</button>
+                  <button class="btn btn-sm" id="btnOpenThemeBrowser" title="Open wide Theme Browser (Key T)">⛶ Expand</button>
                 </div>
-                <span class="preset-tag" id="activeThemeBadge">RISO PRINT</span>
               </div>
-              <div class="active-theme-desc" id="activeThemeDesc"></div>
-              <div class="active-theme-tags" id="activeThemeTags"></div>
-              <button class="btn btn-accent" id="btnOpenThemeBrowser" style="width:100%; justify-content:center; padding:9px 12px; font-weight:700;">
-                🗂 Browse All Themes (<span id="themeTotalCount">61</span>) — Filter &amp; Tags
-              </button>
-            </div>
 
-            <div class="panel-card">
-              <span class="panel-title">Quick Collections</span>
-              <div class="collection-grid" id="themeQuickCollections">
-                <button class="collection-btn" data-quick-tag="FGC"><span>🥋</span><strong>FGC Hub</strong><small>T8 · SF6 · CotW · 2XKO</small></button>
-                <button class="collection-btn" data-quick-tag="TSH Renders"><span>⚡</span><strong>TSH Renders</strong><small>Live Fighters</small></button>
-                <button class="collection-btn" data-quick-tag="3D Chrome"><span>🧊</span><strong>3D Chrome</strong><small>WebGL Orbits</small></button>
-                <button class="collection-btn" data-quick-tag="Broadcast Frame"><span>📺</span><strong>Broadcast</strong><small>Clean Frames</small></button>
-                <button class="collection-btn" data-quick-tag="Editorial / Riso"><span>🎨</span><strong>Editorial</strong><small>Riso &amp; Print</small></button>
-                <button class="collection-btn" data-quick-fav="1"><span>★</span><strong>Favorites</strong><small id="favQuickCount">0 saved</small></button>
+              <div class="inline-filter-bar">
+                <input class="input" id="inlineThemeSearch" placeholder="Search theme, game, tag..." />
+                <div class="inline-filter-row">
+                  <select class="select" id="inlineCatSelect" title="Filter by category"></select>
+                  <select class="select" id="inlineViewSelect" title="Quick filter">
+                    <option value="all">All Types</option>
+                    <option value="tsh">🥋 TSH Renders</option>
+                    <option value="3d">🧊 3D Chrome</option>
+                    <option value="layout">📺 Broadcast Frames</option>
+                    <option value="favorites">★ Favorites</option>
+                  </select>
+                </div>
+                <div class="inline-tag-head">
+                  <button class="btn btn-sm" id="btnToggleInlineTags">🏷 Tags <span id="inlineActiveTagCount"></span></button>
+                  <span class="inline-count-meta" id="inlineThemeCount">61 themes</span>
+                  <button class="tb-clear-link" id="btnInlineResetFilters" style="display:none;">Clear</button>
+                </div>
+                <div class="inline-tag-chips" id="inlineTagChips" style="display:none;"></div>
               </div>
+
+              <div class="preset-thumb-grid" id="inlinePresetGrid"></div>
             </div>
 
             <div class="panel-card">
@@ -1657,12 +1657,72 @@
                 </div>
                 <div class="field">
                   <div class="field-head"><span>Border</span><span class="field-val" data-val="layout.borderWidth">2</span></div>
-                  <input type="range" min="1" max="6" step="0.5" data-path="layout.borderWidth" data-suffix="px" />
+                  <input type="range" min="0" max="8" step="0.5" data-path="layout.borderWidth" data-suffix="px" />
                 </div>
               </div>
               <div class="toggle-row">
                 <span>Auto-center 2D/3D visual inside stage</span>
                 <label class="switch"><input type="checkbox" data-path="layout.centerVisualInStage" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="panel-card" id="universalBorderCard">
+              <div class="panel-card-header">
+                <span class="panel-title">🖼 Universal Overlay Border (All Themes)</span>
+                <label class="switch"><input type="checkbox" data-path="fx.frameEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div style="font-size:10.5px; color:var(--text-1); line-height:1.4;">
+                Toggle and customize a crisp outer border on <strong>any theme or overlay</strong> (works with or without a Broadcast Layout).
+              </div>
+              <div class="field">
+                <span class="field-head">Border Style</span>
+                <select class="select" data-path="fx.frameStyle">
+                  <option value="solid">Clean Solid Frame</option>
+                  <option value="neon-glow">Neon Glow + Core</option>
+                  <option value="gradient">Animated Dual-Color Gradient</option>
+                  <option value="double">Double Broadcast Frame</option>
+                  <option value="corners">Tactical Corner Brackets</option>
+                  <option value="chamfer">Chamfered FGC / Cyber Cut</option>
+                  <option value="dashed">Technical Dashed Line</option>
+                </select>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <div class="field-head"><span>Width</span><span class="field-val" data-val="fx.frameWidth">4px</span></div>
+                  <input type="range" min="1" max="24" step="1" data-path="fx.frameWidth" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Radius</span><span class="field-val" data-val="fx.frameRadius">16px</span></div>
+                  <input type="range" min="0" max="48" step="2" data-path="fx.frameRadius" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Inset</span><span class="field-val" data-val="fx.frameInset">18px</span></div>
+                  <input type="range" min="0" max="64" step="2" data-path="fx.frameInset" data-suffix="px" />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Auto-match Theme Accent Color</span>
+                <label class="switch"><input type="checkbox" data-path="fx.frameUseAccent" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Primary Color</span>
+                  <input type="color" class="color-well" data-path="fx.frameColor" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Secondary Color</span>
+                  <input type="color" class="color-well" data-path="fx.frameColor2" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Glow</span><span class="field-val" data-val="fx.frameGlow">0.45</span></div>
+                  <input type="range" min="0" max="1" step="0.05" data-path="fx.frameGlow" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Opacity</span><span class="field-val" data-val="fx.frameOpacity">0.92</span></div>
+                  <input type="range" min="0.1" max="1" step="0.02" data-path="fx.frameOpacity" />
+                </div>
               </div>
             </div>
 

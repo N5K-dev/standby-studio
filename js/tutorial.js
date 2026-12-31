@@ -51,16 +51,16 @@
           `
         },
         {
-          chapter: '03 · Theme Browser',
-          title: 'Clean Theme Browser (61 Themes & Tag Filters)',
+          chapter: '03 · Live Theme Gallery',
+          title: 'Visual Theme Thumbnails & Clean Tag Filters',
           tab: 'temas',
           target: '#activeThemeCard',
           body: `
-            <p>Keep the sidebar clutter-free while exploring <strong>61 complete universes</strong>:</p>
+            <p>Browse all <strong>61 complete universes</strong> directly inside the sidebar with <strong>live 16:9 visual thumbnails</strong> showing how each theme actually looks:</p>
             <ul class="tut-list">
-              <li><strong>🗂 Browse All Themes (Key <code>T</code>):</strong> Opens the wide Theme Browser modal with live search, category counts, <strong>multi-tag filtering</strong> (<code>FGC</code>, <code>TSH Renders</code>, <code>Tekken 8</code>, <code>SF6</code>, <code>CotW</code>, <code>2XKO</code>, <code>3D Chrome</code>, <code>Broadcast Frame</code>...), sorting, and <strong>★ Favorites</strong>.</li>
-              <li><strong>Quick Collections:</strong> Jump directly into FGC Hub, TSH Renders, 3D Chrome, Broadcast Frames, Editorial, or your Favorites in one click.</li>
-              <li><strong>Live Preview Toggle:</strong> Keep the Theme Browser open while clicking presets to audition them behind the modal in real time.</li>
+              <li><strong>Clean Filtering:</strong> Narrow instantly by <strong>Search</strong>, <strong>Category</strong>, <strong>Type</strong> (<em>TSH Renders</em>, <em>3D Chrome</em>, <em>Broadcast Frames</em>, <em>Favorites</em>), or combinable <strong>🏷 Tags</strong> without cluttering the screen.</li>
+              <li><strong>⛶ Expand (Key <code>T</code>):</strong> Optionally open the full-screen Theme Browser whenever you want an even bigger view.</li>
+              <li><strong>★ Favorites:</strong> Star any theme to pin it to your Favorites and bottom Quick Strip.</li>
             </ul>
           `,
           demoLabel: '✨ Try: Warm Riso Studio',

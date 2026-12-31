@@ -224,42 +224,50 @@
       const st = this.getState();
       const cw = this.canvas.width || 1920;
       const ch = this.canvas.height || 1080;
+      const proj = this.engine._stageProj || { scale: 1, offX: 0, offY: 0 };
+      const pScale = proj.scale > 0.05 ? proj.scale : 1;
       const snapTol = 14;
       let snappedX = false;
       let snappedY = false;
 
       if (d.mode === 'move') {
+        const snapCx = proj.sr ? proj.sr.cx : cw * 0.5;
+        const snapCy = proj.sr ? proj.sr.cy : ch * 0.5;
         const targetCx = d.startBox.x + d.startBox.w * 0.5 + dx;
         const targetCy = d.startBox.y + d.startBox.h * 0.5 + dy;
-        if (!e.shiftKey && Math.abs(targetCx - cw * 0.5) < snapTol) {
-          dx += (cw * 0.5 - targetCx);
+        if (!e.shiftKey && Math.abs(targetCx - snapCx) < snapTol) {
+          dx += (snapCx - targetCx);
           snappedX = true;
         }
-        if (!e.shiftKey && Math.abs(targetCy - ch * 0.5) < snapTol) {
-          dy += (ch * 0.5 - targetCy);
+        if (!e.shiftKey && Math.abs(targetCy - snapCy) < snapTol) {
+          dy += (snapCy - targetCy);
           snappedY = true;
         }
 
+        // Convert screen-space drag delta back into unprojected stage coordinates
+        const sdx = dx / pScale;
+        const sdy = dy / pScale;
+
         if (d.id === 'text') {
-          st.typography.offsetX = Math.round(clamp(d.snapshot.tOffX + dx * (1920 / cw), -900, 900));
-          st.typography.offsetY = Math.round(clamp(d.snapshot.tOffY + dy * (1080 / ch), -600, 600));
+          st.typography.offsetX = Math.round(clamp(d.snapshot.tOffX + sdx * (1920 / cw), -900, 900));
+          st.typography.offsetY = Math.round(clamp(d.snapshot.tOffY + sdy * (1080 / ch), -600, 600));
         } else if (d.id === 'hero3d') {
-          st.scene3d.offsetX = Math.round(clamp(d.snapshot.hOffX + dx, -cw * 0.45, cw * 0.45));
-          st.scene3d.offsetY = Math.round(clamp(d.snapshot.hOffY + dy, -ch * 0.45, ch * 0.45));
+          st.scene3d.offsetX = Math.round(clamp(d.snapshot.hOffX + sdx, -cw * 0.45, cw * 0.45));
+          st.scene3d.offsetY = Math.round(clamp(d.snapshot.hOffY + sdy, -ch * 0.45, ch * 0.45));
         } else if (d.id === 'badge') {
-          st.standby.badgeOffsetX = Math.round(d.snapshot.bOffX + dx * (1920 / cw));
-          st.standby.badgeOffsetY = Math.round(d.snapshot.bOffY + dy * (1920 / cw));
+          st.standby.badgeOffsetX = Math.round(d.snapshot.bOffX + sdx * (1920 / cw));
+          st.standby.badgeOffsetY = Math.round(d.snapshot.bOffY + sdy * (1920 / cw));
         } else if (d.id === 'countdown') {
-          st.standby.countdownOffsetX = Math.round(d.snapshot.cOffX + dx * (1920 / cw));
-          st.standby.countdownOffsetY = Math.round(d.snapshot.cOffY + dy * (1920 / cw));
+          st.standby.countdownOffsetX = Math.round(d.snapshot.cOffX + sdx * (1920 / cw));
+          st.standby.countdownOffsetY = Math.round(d.snapshot.cOffY + sdy * (1920 / cw));
         } else if ((d.id === 'fgc0' || d.id === 'fgc1') && st.fgc && st.fgc.slots) {
           const sIdx = d.id === 'fgc1' ? 1 : 0;
           const slot = st.fgc.slots[sIdx];
           if (slot) {
             const baseX = sIdx === 0 ? d.snapshot.f0X : d.snapshot.f1X;
             const baseY = sIdx === 0 ? d.snapshot.f0Y : d.snapshot.f1Y;
-            slot.x = +(clamp(baseX + (dx / cw) * 100, -10, 110)).toFixed(1);
-            slot.y = +(clamp(baseY + (dy / ch) * 100, -10, 120)).toFixed(1);
+            slot.x = +(clamp(baseX + (sdx / cw) * 100, -10, 110)).toFixed(1);
+            slot.y = +(clamp(baseY + (sdy / ch) * 100, -10, 120)).toFixed(1);
           }
         }
       } else if (d.mode === 'resize') {

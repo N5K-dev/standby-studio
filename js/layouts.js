@@ -208,7 +208,7 @@
       const wRes = w / 1920;
       const skin = getSkinColors(ly.skin || 'auto', pal);
       const radius = Math.round((ly.radius != null ? ly.radius : 14) * wRes);
-      const borderW = Math.max(1, (ly.borderWidth != null ? ly.borderWidth : 2) * wRes);
+      const borderW = Math.max(0, (ly.borderWidth != null ? ly.borderWidth : 2) * wRes);
       const dim = clamp(ly.chatDimOpacity != null ? ly.chatDimOpacity : 0.72, 0, 0.96);
 
       const channelName = (ly.channelName || 'YOUR CHANNEL').toUpperCase();
@@ -278,11 +278,13 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.fillText(title, x + 16 * wRes, dotY);
-          ctx.strokeStyle = skin.border;
-          ctx.lineWidth = borderW;
-          ctx.beginPath();
-          ctx.roundRect(x, topY, ww, hh + tbH, radius * 0.6);
-          ctx.stroke();
+          if (borderW > 0.05) {
+            ctx.strokeStyle = skin.border;
+            ctx.lineWidth = borderW;
+            ctx.beginPath();
+            ctx.roundRect(x, topY, ww, hh + tbH, radius * 0.6);
+            ctx.stroke();
+          }
         };
 
         drawWindow(sr.x, sr.y, sr.w, sr.h, `▶ ${channelName}_INTRO.EXE  —  ${gameTag}`, true);
@@ -296,9 +298,11 @@
           ctx.beginPath();
           ctx.roundRect(br.x, br.y, br.w, br.h, radius * 0.5);
           ctx.fill();
-          ctx.strokeStyle = skin.border;
-          ctx.lineWidth = borderW;
-          ctx.stroke();
+          if (borderW > 0.05) {
+            ctx.strokeStyle = skin.border;
+            ctx.lineWidth = borderW;
+            ctx.stroke();
+          }
           ctx.font = `700 ${Math.round(14 * wRes)}px "JetBrains Mono", monospace`;
           ctx.fillStyle = skin.accent;
           ctx.textAlign = 'left';
@@ -380,9 +384,11 @@
         ctx.beginPath();
         ctx.roundRect(cr.x, cr.y, cr.w, cr.h, radius);
         ctx.fill();
-        ctx.strokeStyle = rgba('#ffffff', 0.48);
-        ctx.lineWidth = borderW;
-        ctx.stroke();
+        if (borderW > 0.05) {
+          ctx.strokeStyle = rgba('#ffffff', 0.48);
+          ctx.lineWidth = borderW;
+          ctx.stroke();
+        }
 
         ctx.font = `700 ${Math.round(15 * wRes)}px "JetBrains Mono", monospace`;
         ctx.fillStyle = '#ffffff';
@@ -401,9 +407,11 @@
         const ir = metrics.infoRect;
         const cr = metrics.sideRect;
 
-        ctx.strokeStyle = skin.border;
-        ctx.lineWidth = Math.max(2 * wRes, borderW * 1.4);
-        ctx.strokeRect(sr.x, sr.y, sr.w, sr.h);
+        if (borderW > 0.05) {
+          ctx.strokeStyle = skin.border;
+          ctx.lineWidth = Math.max(1.5 * wRes, borderW * 1.4);
+          ctx.strokeRect(sr.x, sr.y, sr.w, sr.h);
+        }
 
         ctx.fillStyle = skin.barBg;
         ctx.fillRect(sr.x, sr.y, Math.min(sr.w, 430 * wRes), 42 * wRes);
@@ -416,9 +424,11 @@
         if (ir) {
           ctx.fillStyle = skin.panelBg;
           ctx.fillRect(ir.x, ir.y, ir.w, ir.h);
-          ctx.strokeStyle = skin.border;
-          ctx.lineWidth = Math.max(2 * wRes, borderW * 1.4);
-          ctx.strokeRect(ir.x, ir.y, ir.w, ir.h);
+          if (borderW > 0.05) {
+            ctx.strokeStyle = skin.border;
+            ctx.lineWidth = Math.max(1.5 * wRes, borderW * 1.4);
+            ctx.strokeRect(ir.x, ir.y, ir.w, ir.h);
+          }
 
           ctx.fillStyle = skin.accent;
           ctx.fillRect(ir.x, ir.y, ir.w, 34 * wRes);
@@ -441,9 +451,11 @@
         // Clean open editorial side box (no demo messages)
         ctx.fillStyle = ly.skin === 'paper' ? skin.panelBg : rgba(skin.panelBg, Math.max(0.7, dim));
         ctx.fillRect(cr.x, cr.y, cr.w, cr.h);
-        ctx.strokeStyle = skin.border;
-        ctx.lineWidth = Math.max(2 * wRes, borderW * 1.4);
-        ctx.strokeRect(cr.x, cr.y, cr.w, cr.h);
+        if (borderW > 0.05) {
+          ctx.strokeStyle = skin.border;
+          ctx.lineWidth = Math.max(1.5 * wRes, borderW * 1.4);
+          ctx.strokeRect(cr.x, cr.y, cr.w, cr.h);
+        }
         ctx.font = `800 ${Math.round(16 * wRes)}px "JetBrains Mono", monospace`;
         ctx.fillStyle = skin.text;
         ctx.textAlign = 'left';
@@ -565,9 +577,11 @@
         ctx.beginPath();
         ctx.roundRect(metrics.pad, metrics.pad, w - metrics.pad * 2, mH, radius);
         ctx.fill();
-        ctx.strokeStyle = skin.accent;
-        ctx.lineWidth = Math.max(2.5 * wRes, borderW);
-        ctx.stroke();
+        if (borderW > 0.05) {
+          ctx.strokeStyle = skin.accent;
+          ctx.lineWidth = Math.max(2 * wRes, borderW);
+          ctx.stroke();
+        }
         ctx.font = `900 ${Math.round(30 * wRes)}px "Archivo Black", "Bungee", sans-serif`;
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'left';
@@ -578,19 +592,23 @@
         ctx.textAlign = 'right';
         ctx.fillText(`OPEN IN ${cdStr}  •  ${clockStr}`, w - metrics.pad - 26 * wRes, metrics.pad + mH * 0.5);
 
-        ctx.strokeStyle = rgba(skin.accent, 0.85);
-        ctx.lineWidth = Math.max(3 * wRes, borderW * 1.4);
-        ctx.beginPath();
-        ctx.roundRect(sr.x, sr.y, sr.w, sr.h, radius);
-        ctx.stroke();
+        if (borderW > 0.05) {
+          ctx.strokeStyle = rgba(skin.accent, 0.85);
+          ctx.lineWidth = Math.max(2 * wRes, borderW * 1.4);
+          ctx.beginPath();
+          ctx.roundRect(sr.x, sr.y, sr.w, sr.h, radius);
+          ctx.stroke();
+        }
 
         ctx.fillStyle = `rgba(7, 8, 14, ${dim})`;
         ctx.beginPath();
         ctx.roundRect(cr.x, cr.y, cr.w, cr.h, radius);
         ctx.fill();
-        ctx.strokeStyle = skin.accent;
-        ctx.lineWidth = Math.max(2.5 * wRes, borderW);
-        ctx.stroke();
+        if (borderW > 0.05) {
+          ctx.strokeStyle = skin.accent;
+          ctx.lineWidth = Math.max(2 * wRes, borderW);
+          ctx.stroke();
+        }
         ctx.fillStyle = skin.accent;
         ctx.beginPath();
         ctx.roundRect(cr.x, cr.y, cr.w, 42 * wRes, [radius, radius, 0, 0]);
@@ -612,11 +630,13 @@
         const stripX = metrics.side === 'right' ? cr.x : cr.x + cr.w - 4 * wRes;
         ctx.fillStyle = skin.accent;
         ctx.fillRect(stripX, cr.y + radius, 4 * wRes, cr.h - radius * 2);
-        ctx.strokeStyle = rgba('#ffffff', 0.22);
-        ctx.lineWidth = borderW;
-        ctx.beginPath();
-        ctx.roundRect(cr.x, cr.y, cr.w, cr.h, radius);
-        ctx.stroke();
+        if (borderW > 0.05) {
+          ctx.strokeStyle = rgba('#ffffff', 0.22);
+          ctx.lineWidth = borderW;
+          ctx.beginPath();
+          ctx.roundRect(cr.x, cr.y, cr.w, cr.h, radius);
+          ctx.stroke();
+        }
         ctx.font = `700 ${Math.round(15 * wRes)}px "JetBrains Mono", monospace`;
         ctx.fillStyle = skin.accent;
         ctx.textAlign = 'left';

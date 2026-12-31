@@ -238,7 +238,17 @@
       contrast: 1.04,
       saturation: 1.08,
       brightness: 1.0,
-      hueShift: 0
+      hueShift: 0,
+      frameEnabled: false,
+      frameStyle: 'solid', // solid, neon-glow, gradient, double, corners, chamfer, dashed
+      frameWidth: 4,
+      frameRadius: 16,
+      frameInset: 18,
+      frameUseAccent: true,
+      frameColor: '#FF2A55',
+      frameColor2: '#00F0FF',
+      frameGlow: 0.45,
+      frameOpacity: 0.92
     },
     interactive: {
       mouseMode: 'repel', // none, repel, attract, parallax
