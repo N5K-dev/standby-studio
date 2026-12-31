@@ -2085,6 +2085,19 @@ body.clean-mode .clean-exit-hint:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.fgc-cache-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(184, 255, 0, 0.06);
+  border: 1px solid rgba(184, 255, 0, 0.22);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #d9f99d;
+}
 
 @media (max-width: 860px) {
   .tb-body {

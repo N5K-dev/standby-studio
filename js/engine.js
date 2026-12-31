@@ -3402,13 +3402,15 @@
         }
       }
 
-      // ---- FGC / TSH CHARACTER RENDER LAYER ----
+      // ---- FGC / TSH CHARACTER RENDER LAYER (STRICT ON-DEMAND LOADING) ----
       _syncFgcImages() {
         const fgc = this.config && this.config.fgc;
-        if (!fgc || !Array.isArray(fgc.slots)) return;
-        for (let i = 0; i < fgc.slots.length; i++) {
+        // Strict on-demand: download ZERO renders when FGC layer is off!
+        if (!fgc || !fgc.enabled || !Array.isArray(fgc.slots)) return;
+        const limit = fgc.presetMode === 'versus' ? fgc.slots.length : 1;
+        for (let i = 0; i < limit; i++) {
           const slot = fgc.slots[i];
-          if (!slot) continue;
+          if (!slot || !slot.enabled) continue;
           const src = slot.customDataUrl || slot.imageUrl;
           if (!src) continue;
           this._ensureFgcImage(src, slot.fallbackUrl || '');
@@ -3423,26 +3425,58 @@
           const oldest = this._fgcCache.keys().next().value;
           this._fgcCache.delete(oldest);
         }
-        const entry = { img: null, loaded: false, failed: false, url: src };
+        const entry = { img: null, loaded: false, failed: false, loading: true, url: src };
         this._fgcCache.set(src, entry);
-        const img = new Image();
-        if (!src.startsWith('data:')) {
-          img.crossOrigin = 'anonymous';
-        }
-        img.onload = () => {
-          entry.img = img;
-          entry.loaded = true;
-          entry.failed = false;
+
+        const loadViaImage = (urlList) => {
+          let idx = 0;
+          const img = new Image();
+          const tryNext = () => {
+            if (idx >= urlList.length) {
+              entry.loading = false;
+              entry.failed = true;
+              return;
+            }
+            const nextUrl = urlList[idx++];
+            if (!nextUrl.startsWith('data:') && !nextUrl.startsWith('blob:')) {
+              img.crossOrigin = 'anonymous';
+            }
+            img.src = nextUrl;
+          };
+          img.onload = () => {
+            entry.img = img;
+            entry.loaded = true;
+            entry.loading = false;
+            entry.failed = false;
+          };
+          img.onerror = () => tryNext();
+          tryNext();
         };
-        img.onerror = () => {
-          if (fallbackUrl && fallbackUrl !== src && !entry._triedFallback) {
-            entry._triedFallback = true;
-            img.src = fallbackUrl;
-          } else {
-            entry.failed = true;
+
+        const loader = window.IntroStudio && window.IntroStudio.tshLoader;
+        if (loader && typeof fetch === 'function' && typeof loader.fetchRenderOnDemand === 'function' && !src.startsWith('data:') && !src.startsWith('blob:')) {
+          loader.fetchRenderOnDemand(src, fallbackUrl).then((res) => {
+            if (res && res.objectUrl) {
+              loadViaImage([res.objectUrl]);
+            } else {
+              loadViaImage(fallbackUrl && fallbackUrl !== src ? [src, fallbackUrl] : [src]);
+            }
+          }).catch(() => {
+            loadViaImage(fallbackUrl && fallbackUrl !== src ? [src, fallbackUrl] : [src]);
+          });
+        } else {
+          // Standalone OBS HTML export path: prefer fast jsDelivr CDN with raw GitHub fallback
+          const RAW = 'https://raw.githubusercontent.com/joaorb64/StreamHelperAssets/main';
+          const CDN = 'https://cdn.jsdelivr.net/gh/joaorb64/StreamHelperAssets@main';
+          const urls = [];
+          if (src.startsWith(RAW)) urls.push(CDN + src.slice(RAW.length));
+          urls.push(src);
+          if (fallbackUrl && fallbackUrl !== src) {
+            if (fallbackUrl.startsWith(RAW)) urls.push(CDN + fallbackUrl.slice(RAW.length));
+            urls.push(fallbackUrl);
           }
-        };
-        img.src = src;
+          loadViaImage(urls);
+        }
         return entry;
       }
 

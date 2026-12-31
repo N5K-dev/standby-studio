@@ -713,6 +713,14 @@
       el.classList.toggle('loading', !!isLoading);
     }
 
+    async function updateFgcCacheStatsUI() {
+      const el = document.getElementById('fgcCacheStats');
+      if (!el || !IntroStudio.tshLoader || !IntroStudio.tshLoader.getCacheStats) return;
+      const stats = await IntroStudio.tshLoader.getCacheStats();
+      const mb = (stats.bytes / (1024 * 1024)).toFixed(1);
+      el.textContent = `⚡ On-Demand Cache: ${stats.count} render${stats.count === 1 ? '' : 's'} (${mb} MB)`;
+    }
+
     function updateFgcPreviewUI() {
       const slot = getActiveFgcSlotObj();
       if (!slot) return;
@@ -720,7 +728,11 @@
       const nameEl = document.getElementById('fgcPreviewName');
       const metaEl = document.getElementById('fgcPreviewMeta');
       const src = slot.customDataUrl || slot.imageUrl || '';
-      if (imgEl && imgEl.src !== src) imgEl.src = src;
+      if (imgEl) {
+        const cachedObj = IntroStudio.tshLoader && IntroStudio.tshLoader.blobCache && IntroStudio.tshLoader.blobCache._objectUrls.get(src);
+        const displaySrc = cachedObj || src;
+        if (imgEl.src !== displaySrc) imgEl.src = displaySrc;
+      }
       if (nameEl) nameEl.textContent = slot.character || slot.codename || `Fighter ${activeFgcSlot + 1}`;
       if (metaEl) {
         if (slot.customDataUrl) {
@@ -1137,6 +1149,37 @@
           showToast('↺ Fighter transform reset');
         });
       }
+
+      const btnClearCache = document.getElementById('btnFgcClearCache');
+      if (btnClearCache && IntroStudio.tshLoader) {
+        btnClearCache.addEventListener('click', async () => {
+          await IntroStudio.tshLoader.clearRenderCache();
+          if (engine && engine._fgcCache) engine._fgcCache.clear();
+          updateFgcCacheStatsUI();
+          showToast('🗑 Local TSH render cache cleared');
+        });
+      }
+
+      if (IntroStudio.tshLoader && IntroStudio.tshLoader.onCacheChange) {
+        IntroStudio.tshLoader.onCacheChange((ev) => {
+          if (ev.state === 'downloading') {
+            setTshStatus('⬇ Downloading PNG...', true);
+          } else if (ev.state === 'cached') {
+            setTshStatus('⚡ Loaded from Cache', false);
+            updateFgcPreviewUI();
+            updateFgcCacheStatsUI();
+          } else if (ev.state === 'downloaded') {
+            const kb = Math.max(1, Math.round((ev.bytes || 0) / 1024));
+            setTshStatus(`✓ Cached (${kb} KB)`, false);
+            updateFgcPreviewUI();
+            updateFgcCacheStatsUI();
+          } else if (ev.state === 'cleared') {
+            setTshStatus('Cache cleared', false);
+            updateFgcCacheStatsUI();
+          }
+        });
+      }
+      updateFgcCacheStatsUI();
     }
 
     function syncAllControlsFromState() {
