@@ -1,0 +1,11 @@
+# Local exported test files
+ejemplo.html
+ejemplo movil.html
+ejemplo*.html
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/

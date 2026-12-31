@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STANDBY STUDIO — Stream Intro &amp; Standby Motion Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Audiowide&family=Bangers&family=Bebas+Neue&family=Big+Shoulders+Display:wght@700;900&family=Black+Ops+One&family=Bungee&family=Bungee+Shade&family=Chakra+Petch:wght@600;700&family=Cinzel+Decorative:wght@700;900&family=Creepster&family=Grenze+Gotisch:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Lacquer&family=Major+Mono+Display&family=Metal+Mania&family=Michroma&family=Modak&family=Monoton&family=Montserrat:wght@600;800&family=New+Rocker&family=Nosifer&family=Orbitron:wght@700;900&family=Oswald:wght@600;700&family=Pacifico&family=Permanent+Marker&family=Pirata+One&family=Playfair+Display:wght@700;900&family=Press+Start+2P&family=Rajdhani:wght@600;700&family=Righteous&family=Rubik+Burned&family=Rubik+Glitch&family=Rubik+Mono+One&family=Rubik+Wet+Paint&family=Russo+One&family=Silkscreen:wght@400;700&family=Six+Caps&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&family=Teko:wght@600;700&family=Titan+One&family=UnifrakturMaguntia&family=Yellowtail&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <button class="clean-exit-hint" id="btnExitClean" title="Exit clean fullscreen mode (F or ESC)">✕ Exit Clean Mode (ESC)</button>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">SB</div>
+        <div class="brand-info">
+          <h1>STANDBY STUDIO</h1>
+          <span>Intro &amp; Motion Generator</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <button class="btn btn-icon" id="btnPlayPause" title="Play / Pause (Space)">⏸</button>
+        <select class="select" id="selResolution" style="width: 156px; height: 32px; padding: 0 8px;" title="Canvas Resolution & Aspect Ratio">
+          <option value="1920x1080">16:9 Full HD (1080p)</option>
+          <option value="1280x720">16:9 HD (720p)</option>
+          <option value="1080x1920">9:16 Vertical (Shorts)</option>
+          <option value="1080x1080">1:1 Square</option>
+          <option value="2560x1080">21:9 Ultrawide</option>
+        </select>
+        <button class="btn btn-icon" id="btnSafeGuide" title="Safe title margin guide (90%)">⊞</button>
+        <button class="btn active" id="btnEditMode" title="Click to select, move, and resize objects on canvas (or switch to 3D Camera Orbit)">✋ Editor</button>
+        <div class="divider-v"></div>
+        <button class="btn btn-icon" id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="btn btn-icon" id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
+        <button class="btn" id="btnChaos" title="Randomize style (Key R)">🎲 Chaos</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-tut" id="btnStartTutorial" title="Launch interactive step-by-step tutorial">🎓 Tutorial</button>
+        <button class="btn" id="btnSnapshot" title="Save PNG snapshot">📷 PNG</button>
+        <button class="btn btn-obs" id="btnExportOBS" title="Download standalone HTML ready for OBS Browser Source">📡 OBS HTML</button>
+        <button class="btn btn-rec" id="btnOpenRecord" title="Record and download WebM/MP4 video">● Record Video</button>
+        <button class="btn btn-icon" id="btnCleanMode" title="Clean Fullscreen Standby Mode (F)">⛶</button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT STAGE -->
+      <section class="stage-column">
+        <div class="viewport-wrap">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="stageCanvas" width="1920" height="1080"></canvas>
+            <div class="gizmo-layer" id="gizmoLayer"></div>
+            <div class="safe-guide" id="safeGuide"></div>
+            <div class="rec-overlay" id="recOverlay">
+              <span class="rec-dot"></span>
+              <span id="recOverlayText">REC 00:00</span>
+            </div>
+            <div class="stage-telemetry" id="stageTelemetry">1920×1080 • 60 FPS • WARM RISO STUDIO</div>
+          </div>
+        </div>
+
+        <!-- QUICK PRESET STRIP -->
+        <div class="quick-strip" id="quickStrip">
+          <span class="strip-label">Quick Themes</span>
+        </div>
+      </section>
+
+      <!-- RIGHT INSPECTOR -->
+      <aside class="inspector">
+        <nav class="tabs-nav" id="tabsNav">
+          <button class="tab-btn active" data-tab="temas"><span class="tab-ico">🎨</span>Themes</button>
+          <button class="tab-btn tab-layout" data-tab="layout"><span class="tab-ico">📐</span>Layout</button>
+          <button class="tab-btn tab-3d" data-tab="escena3d"><span class="tab-ico">🧊</span>3D</button>
+          <button class="tab-btn" data-tab="fondo"><span class="tab-ico">🌈</span>BG</button>
+          <button class="tab-btn" data-tab="capa1"><span class="tab-ico">✦</span>Shapes</button>
+          <button class="tab-btn" data-tab="capa2"><span class="tab-ico">❖</span>Layer 2</button>
+          <button class="tab-btn" data-tab="texto"><span class="tab-ico">𝐓</span>Text</button>
+          <button class="tab-btn" data-tab="standby"><span class="tab-ico">⏱</span>Standby</button>
+          <button class="tab-btn" data-tab="fx"><span class="tab-ico">✨</span>FX</button>
+          <button class="tab-btn" data-tab="audio"><span class="tab-ico">🎵</span>Audio</button>
+        </nav>
+
+        <div class="inspector-body">
+          <!-- TAB 1: THEMES & MUTATOR -->
+          <div class="tab-pane active" id="pane-temas">
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">Theme Gallery (53 Styles)</span>
+                <input class="input" id="presetSearch" placeholder="Search theme..." style="width: 145px; padding: 4px 8px; font-size: 11px;" />
+              </div>
+              <div class="filter-chips" id="categoryChips"></div>
+              <div class="preset-grid" id="presetGrid"></div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Instant Creative Mutator</span>
+              <div class="field-row">
+                <button class="btn btn-accent btn-sm" id="mutAll">🎲 Total Chaos</button>
+                <button class="btn btn-sm" id="mutSeed">🌱 New Seed</button>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-sm" id="mutColors">🎨 Mutate Colors</button>
+                <button class="btn btn-sm" id="mutShapes">✦ Mutate Shapes</button>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-sm" id="mutTypo">𝐓 Mutate Type</button>
+                <button class="btn btn-sm" id="mutFx">✨ Mutate FX</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">My Presets &amp; JSON</span>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-sm" id="btnExportJSON">⬇ JSON</button>
+                  <button class="btn btn-sm" id="btnImportJSON">⬆ Import</button>
+                  <input type="file" id="fileImportJSON" accept=".json" hidden />
+                </div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <input class="input" id="inputSaveName" placeholder="Custom preset name..." />
+                <button class="btn btn-accent" id="btnSavePreset">Save</button>
+              </div>
+              <div class="saved-list" id="savedList"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: BACKGROUND & PALETTE -->
+          <div class="tab-pane" id="pane-fondo">
+            <div class="panel-card" id="bgMainCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Active Palette</span>
+                <div style="display:flex; gap:4px;">
+                  <button class="btn btn-sm" id="btnRotatePalette" title="Rotate shape colors">↻ Rotate</button>
+                  <button class="btn btn-sm" id="btnRandomPalette" title="Pick random palette">🎲</button>
+                </div>
+              </div>
+              <div class="swatch-grid">
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.bg" /><label>BG 1</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.bg2" /><label>BG 2</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.colors.0" /><label>C1</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.colors.1" /><label>C2</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.colors.2" /><label>C3</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.colors.3" /><label>C4</label></div>
+                <div class="swatch-item"><input type="color" class="color-well" data-path="palette.colors.4" /><label>C5</label></div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Accent / HUD Color</span>
+                  <input type="color" class="color-well" data-path="palette.accent" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Base Text Color</span>
+                  <input type="color" class="color-well" data-path="palette.text" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Background Engine (15 Modes)</span>
+              <div class="field">
+                <span class="field-head">Background Style</span>
+                <select class="select" data-path="background.mode">
+                  <option value="mesh">Organic Aurora / Mesh (Riso)</option>
+                  <option value="mercury-waves">Mercury Waves / Liquid Glass</option>
+                  <option value="crt-phosphor">Analog CRT Phosphor (Polygon1993)</option>
+                  <option value="hypno-warp">Hypnotic Vector Spiral</option>
+                  <option value="solid">Clean Solid Color</option>
+                  <option value="linear">Linear Gradient</option>
+                  <option value="radial">Radial Gradient</option>
+                  <option value="horizon">80s Synthwave Horizon</option>
+                  <option value="sunburst">Sunburst Rays (Pop / Persona)</option>
+                  <option value="grid">Tactical / Swiss Grid</option>
+                  <option value="topo">Topographic Contour Lines</option>
+                  <option value="stripes">Diagonal Stripes (Arena / Mecha)</option>
+                  <option value="split">Split Panels (SF6 / Valorant / GTA)</option>
+                  <option value="plasma">Acid Plasma (Underground)</option>
+                  <option value="halftone">Dynamic Halftone Dots (Punk)</option>
+                </select>
+              </div>
+              <div class="toggle-row">
+                <span>Animate background</span>
+                <label class="switch"><input type="checkbox" data-path="background.animate" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Angle</span><span class="field-val" data-val="background.angle">135°</span></div>
+                <input type="range" min="0" max="360" step="1" data-path="background.angle" data-suffix="°" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>BG Speed</span><span class="field-val" data-val="background.speed">0.65</span></div>
+                <input type="range" min="0" max="2.5" step="0.05" data-path="background.speed" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Intensity</span><span class="field-val" data-val="background.intensity">0.72</span></div>
+                <input type="range" min="0" max="1.5" step="0.02" data-path="background.intensity" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Pattern / Ray Scale</span><span class="field-val" data-val="background.gridScale">48</span></div>
+                <input type="range" min="12" max="120" step="2" data-path="background.gridScale" />
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Global Engine &amp; Cadence</span>
+              <div class="field">
+                <div class="field-head"><span>Global Speed</span><span class="field-val" data-val="meta.speedGlobal">1.0</span></div>
+                <input type="range" min="0.1" max="3.0" step="0.05" data-path="meta.speedGlobal" data-suffix="x" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Aesthetic FPS</span>
+                  <select class="select" data-path="meta.fpsLimit" data-type="number">
+                    <option value="60">60 FPS (Silky Smooth)</option>
+                    <option value="30">30 FPS (Standard)</option>
+                    <option value="24">24 FPS (Cinema)</option>
+                    <option value="15">15 FPS (Riso / Indie)</option>
+                    <option value="12">12 FPS (Stop-Motion)</option>
+                    <option value="8">8 FPS (Punk Zine)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Random Seed</span>
+                  <input type="number" class="input" data-path="meta.seed" data-type="number" min="1" max="999999" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Palette Library (Mix Freely)</span>
+              <div class="palette-list" id="paletteList"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: LAYER 1 SHAPES -->
+          <div class="tab-pane" id="pane-capa1">
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">Primary Shape Layer</span>
+                <label class="switch"><input type="checkbox" data-path="layer1.enabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <span class="field-head">Visual Generator (22 Systems)</span>
+                <select class="select" data-path="layer1.type">
+                  <option value="riso-orbs">Risograph Stipple Orbs (Riso)</option>
+                  <option value="glass-stars">Liquid Glass / Chrome Stars ✦</option>
+                  <option value="liquid-mercury">Liquid Mercury / Caustics</option>
+                  <option value="cyber-sigils">Cyber-Metal Sigils / Thorns</option>
+                  <option value="crt-feedback">CRT Video-Feedback Tunnel</option>
+                  <option value="pixel-sort">Pixel Sorting &amp; Data Decay</option>
+                  <option value="op-diagrams">Geometric Portals &amp; Diagrams</option>
+                  <option value="metaballs">Organic Liquid Blobs</option>
+                  <option value="splatters">Graffiti Paint Splatters</option>
+                  <option value="electric">Electric Lightning Arcs</option>
+                  <option value="bauhaus">Bauhaus / Memphis Geometry</option>
+                  <option value="voxels">3D Voxel Cubes</option>
+                  <option value="slashes">Kinetic Impact Slashes</option>
+                  <option value="hexgrid">Holographic Hex Grid</option>
+                  <option value="topo">Tactical Topographic Radar</option>
+                  <option value="synth-sun">80s Retro Sun &amp; Mountains</option>
+                  <option value="punk-cutouts">Punk / Persona Cutout Stars</option>
+                  <option value="vinyl-rings">90s Spinning Vinyl Records</option>
+                  <option value="light-blades">Anamorphic Light Blades</option>
+                  <option value="acid-ribbons">Acid Wave Ribbons</option>
+                  <option value="comic-panels">Comic / Heist Panels</option>
+                  <option value="particles">Particle / Ember Storm</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Motion</span>
+                  <select class="select" data-path="layer1.motion">
+                    <option value="float">Organic Float</option>
+                    <option value="orbit">Circular Orbit</option>
+                    <option value="bounce">Free Bounce</option>
+                    <option value="vortex">Spiral Vortex</option>
+                    <option value="wave">Fluid Wave</option>
+                    <option value="rise">Rise (Embers)</option>
+                    <option value="flow-x">Horizontal Flow</option>
+                    <option value="pulse">Radial Pulse</option>
+                    <option value="chaos">Vibrant Chaos</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Blend Mode</span>
+                  <select class="select" data-path="layer1.blendMode">
+                    <option value="source-over">Normal</option>
+                    <option value="screen">Screen</option>
+                    <option value="lighter">Additive (Glow)</option>
+                    <option value="multiply">Multiply (Riso)</option>
+                    <option value="overlay">Overlay</option>
+                    <option value="hard-light">Hard Light</option>
+                    <option value="difference">Difference (Acid)</option>
+                    <option value="color-dodge">Color Dodge</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Count</span><span class="field-val" data-val="layer1.count">8</span></div>
+                <input type="range" min="1" max="110" step="1" data-path="layer1.count" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Base Scale</span><span class="field-val" data-val="layer1.scale">1.2</span></div>
+                <input type="range" min="0.25" max="2.6" step="0.05" data-path="layer1.scale" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Scale Variation</span><span class="field-val" data-val="layer1.scaleVar">0.5</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="layer1.scaleVar" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Speed</span><span class="field-val" data-val="layer1.speed">0.75</span></div>
+                <input type="range" min="0" max="3" step="0.05" data-path="layer1.speed" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Edge Softness</span><span class="field-val" data-val="layer1.softness">0.25</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="layer1.softness" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Riso Stipple Grain (Orbs)</span><span class="field-val" data-val="layer1.stipple">0.8</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="layer1.stipple" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Stroke Width</span><span class="field-val" data-val="layer1.strokeWidth">0</span></div>
+                <input type="range" min="0" max="16" step="1" data-path="layer1.strokeWidth" data-suffix="px" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Opacity</span><span class="field-val" data-val="layer1.opacity">0.95</span></div>
+                <input type="range" min="0" max="1" step="0.02" data-path="layer1.opacity" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: LAYER 2 -->
+          <div class="tab-pane" id="pane-capa2">
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">Secondary Layer (Backdrop / Blend)</span>
+                <label class="switch"><input type="checkbox" data-path="layer2.enabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="hint-box">Combine 2 generative systems at once: e.g. Riso Orbs + Liquid Blobs, or Electric Arcs + Kinetic Slashes.</div>
+              <div class="field">
+                <span class="field-head">Layer 2 Generator</span>
+                <select class="select" data-path="layer2.type">
+                  <option value="metaballs">Organic Liquid Blobs</option>
+                  <option value="riso-orbs">Risograph Stipple Orbs</option>
+                  <option value="glass-stars">Liquid Glass / Chrome Stars ✦</option>
+                  <option value="liquid-mercury">Liquid Mercury / Caustics</option>
+                  <option value="cyber-sigils">Cyber-Metal Sigils</option>
+                  <option value="crt-feedback">CRT Video-Feedback Tunnel</option>
+                  <option value="pixel-sort">Pixel Sorting &amp; Data Decay</option>
+                  <option value="op-diagrams">Geometric Portals &amp; Diagrams</option>
+                  <option value="splatters">Graffiti Paint Splatters</option>
+                  <option value="electric">Electric Lightning Arcs</option>
+                  <option value="bauhaus">Bauhaus / Memphis Geometry</option>
+                  <option value="voxels">3D Voxel Cubes</option>
+                  <option value="slashes">Kinetic Impact Slashes</option>
+                  <option value="hexgrid">Holographic Hex Grid</option>
+                  <option value="topo">Tactical Topographic Radar</option>
+                  <option value="synth-sun">80s Retro Sun</option>
+                  <option value="punk-cutouts">Punk Cutouts &amp; Stars</option>
+                  <option value="vinyl-rings">Spinning Vinyl Records</option>
+                  <option value="light-blades">Anamorphic Light Blades</option>
+                  <option value="acid-ribbons">Acid Wave Ribbons</option>
+                  <option value="comic-panels">Comic / Heist Panels</option>
+                  <option value="particles">Particles / Embers</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Motion</span>
+                  <select class="select" data-path="layer2.motion">
+                    <option value="wave">Fluid Wave</option>
+                    <option value="float">Organic Float</option>
+                    <option value="orbit">Circular Orbit</option>
+                    <option value="bounce">Free Bounce</option>
+                    <option value="vortex">Spiral Vortex</option>
+                    <option value="rise">Rise</option>
+                    <option value="flow-x">Horizontal Flow</option>
+                    <option value="pulse">Radial Pulse</option>
+                    <option value="chaos">Vibrant Chaos</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Blend Mode</span>
+                  <select class="select" data-path="layer2.blendMode">
+                    <option value="source-over">Normal</option>
+                    <option value="screen">Screen</option>
+                    <option value="lighter">Additive</option>
+                    <option value="multiply">Multiply</option>
+                    <option value="overlay">Overlay</option>
+                    <option value="difference">Difference</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Count</span><span class="field-val" data-val="layer2.count">4</span></div>
+                <input type="range" min="1" max="110" step="1" data-path="layer2.count" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Scale</span><span class="field-val" data-val="layer2.scale">1.45</span></div>
+                <input type="range" min="0.25" max="2.6" step="0.05" data-path="layer2.scale" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Speed</span><span class="field-val" data-val="layer2.speed">0.45</span></div>
+                <input type="range" min="0" max="3" step="0.05" data-path="layer2.speed" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Softness</span><span class="field-val" data-val="layer2.softness">0.5</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="layer2.softness" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Riso Stipple</span><span class="field-val" data-val="layer2.stipple">0.65</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="layer2.stipple" />
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Opacity</span><span class="field-val" data-val="layer2.opacity">0.55</span></div>
+                <input type="range" min="0" max="1" step="0.02" data-path="layer2.opacity" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: KINETIC TEXT -->
+          <div class="tab-pane" id="pane-texto">
+            <div class="panel-card" id="textMainCard">
+              <span class="panel-title">Text Content</span>
+              <div class="field">
+                <span class="field-head">Main Title (multi-line supported)</span>
+                <textarea class="textarea" data-path="typography.title" placeholder="YOUR NAME HERE"></textarea>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Eyebrow Label</span>
+                  <input class="input" data-path="typography.eyebrow" placeholder="e.g. STARTING SOON" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Subtitle</span>
+                  <input class="input" data-path="typography.subtitle" placeholder="e.g. Going live shortly" />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Force UPPERCASE</span>
+                <label class="switch"><input type="checkbox" data-path="typography.uppercase" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">Typography (46+ Fonts)</span>
+                <button class="btn btn-sm" id="btnUploadFont">⬆ Upload .TTF/.OTF</button>
+                <input type="file" id="fileUploadFont" accept=".ttf,.otf,.woff,.woff2" hidden />
+              </div>
+              <div class="field">
+                <span class="field-head">Primary Font</span>
+                <select class="select" id="selPrimaryFont" data-path="typography.fontFamily"></select>
+              </div>
+              <div class="field">
+                <span class="field-head">Secondary Font (Subtitles)</span>
+                <select class="select" id="selSecondaryFont" data-path="typography.secondaryFont"></select>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Size</span><span class="field-val" data-val="typography.size">380</span></div>
+                <input type="range" min="48" max="540" step="2" data-path="typography.size" data-suffix="px" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Stretch X</span><span class="field-val" data-val="typography.scaleX">0.95</span></div>
+                  <input type="range" min="0.4" max="2.0" step="0.02" data-path="typography.scaleX" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Stretch Y (Height)</span><span class="field-val" data-val="typography.scaleY">1.18</span></div>
+                  <input type="range" min="0.5" max="2.2" step="0.02" data-path="typography.scaleY" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Tracking</span><span class="field-val" data-val="typography.letterSpacing">8</span></div>
+                  <input type="range" min="-20" max="60" step="1" data-path="typography.letterSpacing" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Line Height</span><span class="field-val" data-val="typography.lineHeight">0.9</span></div>
+                  <input type="range" min="0.65" max="1.6" step="0.02" data-path="typography.lineHeight" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Skew</span><span class="field-val" data-val="typography.skewX">0°</span></div>
+                  <input type="range" min="-28" max="28" step="1" data-path="typography.skewX" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Rotation</span><span class="field-val" data-val="typography.rotation">0°</span></div>
+                  <input type="range" min="-25" max="25" step="1" data-path="typography.rotation" data-suffix="°" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Position X</span><span class="field-val" data-val="typography.offsetX">0</span></div>
+                  <input type="range" min="-500" max="500" step="4" data-path="typography.offsetX" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Position Y</span><span class="field-val" data-val="typography.offsetY">0</span></div>
+                  <input type="range" min="-360" max="360" step="4" data-path="typography.offsetY" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Fill, Relief &amp; Kinetic Motion</span>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Fill Mode</span>
+                  <select class="select" data-path="typography.fillMode">
+                    <option value="solid">Solid</option>
+                    <option value="gradient">Gradient</option>
+                    <option value="chrome">Metallic Chrome</option>
+                    <option value="chrome-liquid">Liquid Glass / Silver Mercury</option>
+                    <option value="chrome-violet">3D Amethyst Chrome (GOAT)</option>
+                    <option value="chrome-oilslick">Oil-Slick Holo Chrome</option>
+                    <option value="chrome-bubble">Bubble Magenta Chrome</option>
+                    <option value="outline">Outline Only</option>
+                    <option value="duotone">Offset Duotone</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Text Backing</span>
+                  <select class="select" data-path="typography.backing">
+                    <option value="none">None</option>
+                    <option value="pill">Pill Capsule</option>
+                    <option value="tape">Punk / GTA Tape</option>
+                    <option value="ribbon">Diagonal Ribbon</option>
+                    <option value="tactical">Tactical Box</option>
+                    <option value="brush">Urban Brush Stroke</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field"><span class="field-head">Color 1</span><input type="color" class="color-well" data-path="typography.textColor" /></div>
+                <div class="field"><span class="field-head">Color 2</span><input type="color" class="color-well" data-path="typography.textColor2" /></div>
+                <div class="field"><span class="field-head">Backing</span><input type="color" class="color-well" data-path="typography.backingColor" /></div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Stroke</span><span class="field-val" data-val="typography.strokeWidth">0</span></div>
+                  <input type="range" min="0" max="20" step="1" data-path="typography.strokeWidth" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Stroke Color</span>
+                  <input type="color" class="color-well" data-path="typography.strokeColor" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Shadow / 3D</span>
+                  <select class="select" data-path="typography.shadowType">
+                    <option value="none">None</option>
+                    <option value="soft">Soft Shadow</option>
+                    <option value="hard">Hard Shadow (Pop)</option>
+                    <option value="neon">Neon Glow</option>
+                    <option value="extrude">Arcade 3D Extrude</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Shadow Color</span>
+                  <input type="color" class="color-well" data-path="typography.shadowColor" />
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Shadow Depth</span><span class="field-val" data-val="typography.shadowDepth">14</span></div>
+                <input type="range" min="0" max="48" step="1" data-path="typography.shadowDepth" />
+              </div>
+              <div class="field">
+                <span class="field-head">Kinetic Text Animation</span>
+                <select class="select" data-path="typography.animation">
+                  <option value="none">Static</option>
+                  <option value="breathe">Gentle Breathe (Riso)</option>
+                  <option value="wave">Per-Letter Wave (Pop / Swiss)</option>
+                  <option value="bounce">Elastic Bounce (SF6)</option>
+                  <option value="glitch">Digital Glitch (Cyber)</option>
+                  <option value="typewriter">Typewriter / Decoder (COD)</option>
+                  <option value="strobe">Strobe Impact (Tekken)</option>
+                  <option value="slice">Split Slice (Apex / Valorant)</option>
+                  <option value="stutter">Stop-Motion Jitter (Punk / Persona)</option>
+                  <option value="tilt">Cinematic Tilt</option>
+                  <option value="bass">Bass Pulse (Hip-Hop)</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Chrome Glints ✦</span><span class="field-val" data-val="typography.chromeGlints">0</span></div>
+                <input type="range" min="0" max="1" step="0.05" data-path="typography.chromeGlints" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Anim Speed</span><span class="field-val" data-val="typography.animSpeed">0.75</span></div>
+                  <input type="range" min="0.1" max="3" step="0.05" data-path="typography.animSpeed" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Amount</span><span class="field-val" data-val="typography.animAmount">0.3</span></div>
+                  <input type="range" min="0" max="1.5" step="0.05" data-path="typography.animAmount" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: STANDBY & HUD -->
+          <div class="tab-pane" id="pane-standby">
+            <div class="panel-card" id="badgeCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Corner Badge / Logo</span>
+                <label class="switch"><input type="checkbox" data-path="standby.badgeEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Monogram / Initials</span>
+                  <input class="input" data-path="standby.badgeText" maxlength="8" placeholder="YN" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Badge Style</span>
+                  <select class="select" data-path="standby.badgeStyle">
+                    <option value="outline-bubble">Hollow Bubble Outline</option>
+                    <option value="solid-pill">Solid Pill</option>
+                    <option value="stamp">Tilted Stamp</option>
+                    <option value="hex">Tech Hexagon</option>
+                    <option value="raw">Clean Typography</option>
+                    <option value="image">Uploaded Logo Image</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Position</span>
+                  <select class="select" data-path="standby.badgePosition">
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="top-right">Top Right</option>
+                    <option value="top-left">Top Left</option>
+                    <option value="bottom-center">Bottom Center</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Scale</span><span class="field-val" data-val="standby.badgeScale">1.0</span></div>
+                  <input type="range" min="0.4" max="2.2" step="0.05" data-path="standby.badgeScale" />
+                </div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm" id="btnUploadLogo" style="flex:1;">⬆ Upload PNG/SVG Logo</button>
+                <button class="btn btn-sm" id="btnClearLogo">✕ Remove</button>
+                <input type="file" id="fileUploadLogo" accept="image/*" hidden />
+              </div>
+            </div>
+
+            <div class="panel-card" id="countdownCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Standby Countdown</span>
+                <label class="switch"><input type="checkbox" data-path="standby.countdownEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Seconds (e.g. 300 = 5m)</span>
+                  <input type="number" class="input" data-path="standby.countdownSeconds" data-type="number" min="10" max="7200" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Style</span>
+                  <select class="select" data-path="standby.countdownStyle">
+                    <option value="minimal">Clean Minimal</option>
+                    <option value="pill">Broadcast Pill</option>
+                    <option value="lcd">Digital LCD / Cyber</option>
+                    <option value="tactical">Tactical Box</option>
+                    <option value="arcade">Pixel Arcade</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Prefix</span>
+                  <input class="input" data-path="standby.countdownPrefix" placeholder="STARTING IN" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Position</span>
+                  <select class="select" data-path="standby.countdownPosition">
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="bottom-center">Bottom Center</option>
+                    <option value="top-left">Top Left</option>
+                    <option value="top-right">Top Right</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-sm" id="btnToggleCountdown">⏯ Pause / Resume</button>
+                <button class="btn btn-sm" id="btnResetCountdown">↺ Reset</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">LIVE Status &amp; Scrolling Ticker</span>
+              </div>
+              <div class="toggle-row">
+                <span>Show Status Pill (● REC)</span>
+                <label class="switch"><input type="checkbox" data-path="standby.statusEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <input class="input" data-path="standby.statusText" placeholder="STANDBY • STARTING SOON" />
+
+              <div class="toggle-row" style="margin-top:4px;">
+                <span>Show Scrolling Ticker Bar</span>
+                <label class="switch"><input type="checkbox" data-path="standby.tickerEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <input class="input" data-path="standby.tickerText" placeholder="SCROLLING TICKER TEXT..." />
+              <div class="field-row">
+                <select class="select" data-path="standby.tickerPosition">
+                  <option value="bottom">Bottom</option>
+                  <option value="top">Top</option>
+                </select>
+                <div class="field">
+                  <div class="field-head"><span>Ticker Speed</span><span class="field-val" data-val="standby.tickerSpeed">1.0</span></div>
+                  <input type="range" min="0.2" max="3" step="0.1" data-path="standby.tickerSpeed" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Themed HUD Frame</span>
+              <div class="field">
+                <select class="select" data-path="standby.hudOverlay">
+                  <option value="none">None (Clean)</option>
+                  <option value="glass-spec">Liquid Glass Technical Blueprint</option>
+                  <option value="crt-synth">Analog CRT Synth Oscilloscope</option>
+                  <option value="viewfinder">Camera Viewfinder REC + Timecode</option>
+                  <option value="tactical">Tactical Compass HUD (COD / Valorant)</option>
+                  <option value="arcade">Neo Geo Arcade (INSERT COIN)</option>
+                  <option value="gta-wanted">GTA Wanted Stars + Cash</option>
+                  <option value="vhs">1986 VHS Camcorder (PLAY ▶)</option>
+                  <option value="zine">Cutout Punk Zine Border</option>
+                  <option value="cinema">2.39:1 Cinema Letterbox Bars</option>
+                  <option value="swiss">Swiss Editorial Margins</option>
+                  <option value="finals">Arena Gameshow Broadcast</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>HUD Opacity</span><span class="field-val" data-val="standby.hudOpacity">0.85</span></div>
+                <input type="range" min="0.1" max="1" step="0.05" data-path="standby.hudOpacity" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 7: FX & TEXTURE -->
+          <div class="tab-pane" id="pane-fx">
+            <div class="panel-card">
+              <span class="panel-title">Risograph Grain &amp; Film Texture</span>
+              <div class="field">
+                <div class="field-head"><span>Grain Amount</span><span class="field-val" data-val="fx.grainAmount">0.42</span></div>
+                <input type="range" min="0" max="1" step="0.02" data-path="fx.grainAmount" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Grain Size</span><span class="field-val" data-val="fx.grainSize">2</span></div>
+                  <input type="range" min="1" max="4" step="1" data-path="fx.grainSize" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Grain FPS</span><span class="field-val" data-val="fx.grainFps">15</span></div>
+                  <input type="range" min="4" max="60" step="1" data-path="fx.grainFps" />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Chromatic RGB Riso Grain</span>
+                <label class="switch"><input type="checkbox" data-path="fx.grainColored" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Halftone Screen</span><span class="field-val" data-val="fx.halftoneAmount">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.halftoneAmount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Dot Size</span><span class="field-val" data-val="fx.halftoneSize">8</span></div>
+                  <input type="range" min="4" max="20" step="1" data-path="fx.halftoneSize" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Glitch, Bloom, CRT &amp; VHS Optics</span>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Optical Bloom</span><span class="field-val" data-val="fx.bloomAmount">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.bloomAmount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>CRT Signal Warp</span><span class="field-val" data-val="fx.signalWarp">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.signalWarp" />
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Chromatic Aberration (RGB)</span><span class="field-val" data-val="fx.chromaticAmount">0</span></div>
+                <input type="range" min="0" max="1" step="0.02" data-path="fx.chromaticAmount" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Glitch Slices</span><span class="field-val" data-val="fx.glitchAmount">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.glitchAmount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Frequency</span><span class="field-val" data-val="fx.glitchFreq">0.35</span></div>
+                  <input type="range" min="0.05" max="1" step="0.05" data-path="fx.glitchFreq" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>CRT Scanlines</span><span class="field-val" data-val="fx.scanlinesAmount">0</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.scanlinesAmount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Scanline Density</span><span class="field-val" data-val="fx.scanlinesDensity">3</span></div>
+                  <input type="range" min="2" max="8" step="1" data-path="fx.scanlinesDensity" />
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>VHS Tape Wobble</span><span class="field-val" data-val="fx.vhsWobble">0</span></div>
+                <input type="range" min="0" max="1" step="0.02" data-path="fx.vhsWobble" />
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">Color Grading, Dust &amp; Vignette</span>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Dust &amp; Scratches</span><span class="field-val" data-val="fx.dustAmount">0.08</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.dustAmount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Vignette</span><span class="field-val" data-val="fx.vignetteAmount">0.12</span></div>
+                  <input type="range" min="0" max="1" step="0.02" data-path="fx.vignetteAmount" />
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-head">Vignette Color</span>
+                <input type="color" class="color-well" data-path="fx.vignetteColor" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Contrast</span><span class="field-val" data-val="fx.contrast">1.04</span></div>
+                  <input type="range" min="0.6" max="1.6" step="0.02" data-path="fx.contrast" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Saturation</span><span class="field-val" data-val="fx.saturation">1.08</span></div>
+                  <input type="range" min="0" max="2.0" step="0.02" data-path="fx.saturation" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Brightness</span><span class="field-val" data-val="fx.brightness">1.0</span></div>
+                  <input type="range" min="0.5" max="1.5" step="0.02" data-path="fx.brightness" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Hue Shift</span><span class="field-val" data-val="fx.hueShift">0°</span></div>
+                  <input type="range" min="-180" max="180" step="2" data-path="fx.hueShift" data-suffix="°" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 8: AUDIO & INTERACTIVE -->
+          <div class="tab-pane" id="pane-audio">
+            <div class="panel-card">
+              <span class="panel-title">Mouse Interactivity</span>
+              <div class="field">
+                <span class="field-head">Cursor Reaction (clicking creates ripples)</span>
+                <select class="select" data-path="interactive.mouseMode">
+                  <option value="repel">Repel Shapes</option>
+                  <option value="attract">Attract Shapes</option>
+                  <option value="parallax">Smooth 3D Parallax</option>
+                  <option value="none">Disabled</option>
+                </select>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Interaction Strength</span><span class="field-val" data-val="interactive.mouseStrength">0.45</span></div>
+                <input type="range" min="0" max="1.5" step="0.05" data-path="interactive.mouseStrength" />
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">Audio Reactivity &amp; Intro Music</span>
+                <label class="switch"><input type="checkbox" data-path="interactive.audioReactive" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="hint-box">Upload an MP3/WAV track so shapes, 3D text, and the visualizer pulse to the beat. Can also be included when recording video.</div>
+              <div class="field-row">
+                <button class="btn btn-accent btn-sm" id="btnUploadAudio">🎵 Upload MP3 / WAV</button>
+                <button class="btn btn-sm" id="btnMicAudio">🎙 Use Microphone</button>
+                <input type="file" id="fileUploadAudio" accept="audio/*" hidden />
+              </div>
+              <div id="audioTrackBar" style="display:none; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; background:var(--bg-0); border-radius:6px; border:1px solid var(--border);">
+                <span id="audioTrackName" style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">track.mp3</span>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn btn-sm" id="btnAudioPlay">▶</button>
+                  <button class="btn btn-sm" id="btnAudioStop">■</button>
+                </div>
+              </div>
+              <div class="audio-meter-wrap">
+                <div class="meter-box"><label>BASS</label><div class="meter-bar"><div class="meter-fill" id="meterBass"></div></div></div>
+                <div class="meter-box"><label>MID</label><div class="meter-bar"><div class="meter-fill" id="meterMid"></div></div></div>
+                <div class="meter-box"><label>TREBLE</label><div class="meter-bar"><div class="meter-fill" id="meterTreble"></div></div></div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Audio Sensitivity</span><span class="field-val" data-val="interactive.audioSensitivity">1.2</span></div>
+                <input type="range" min="0.2" max="3" step="0.1" data-path="interactive.audioSensitivity" />
+              </div>
+              <div class="field">
+                <span class="field-head">On-Screen Spectrum Visualizer</span>
+                <select class="select" data-path="interactive.visualizerMode">
+                  <option value="none">None</option>
+                  <option value="bars">Equalizer Bars</option>
+                  <option value="wave">Dynamic Waveform</option>
+                  <option value="radial">Radial Ring</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 9: REAL-TIME WEBGL 3D ENGINE -->
+          <div class="tab-pane" id="pane-escena3d">
+            <div class="panel-card solo3d-card">
+              <div class="panel-card-header">
+                <span class="panel-title" style="color:#7dd3fc;">🧊 Solo 3D Text Mode &amp; Seamless Loop</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.solo3DMode" /><span class="switch-slider"></span></label>
+              </div>
+              <div style="font-size:10.5px; color:var(--text-1); line-height:1.4;">
+                Hides the background, 2D layers, HUDs, and layouts so you can edit <strong>only your 3D text &amp; orbits</strong> over a <strong>100% transparent background</strong>.
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:700; font-size:11.5px; color:#c084fc;">🔁 Seamless Perfect Loop</div>
+                  <div style="font-size:10px; color:var(--text-2);">Quantizes 3D rotations, orbits, waves, and HDRI reflections to exact loop cycles.</div>
+                </div>
+                <label class="switch"><input type="checkbox" data-path="scene3d.perfectLoop" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <span class="field-head">Exact Loop Duration</span>
+                <select class="select" data-path="scene3d.loopDuration" data-type="number">
+                  <option value="4">4 seconds (Fast loop)</option>
+                  <option value="6">6 seconds (Snappy)</option>
+                  <option value="8">8 seconds (Recommended)</option>
+                  <option value="10">10 seconds (Smooth)</option>
+                  <option value="12">12 seconds (Cinematic)</option>
+                  <option value="15">15 seconds (Long)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-obs btn-sm" id="btnExportSolo3DOBS" title="Download standalone transparent 3D HTML for OBS (infinite 60 FPS loop)">🧊 OBS HTML 3D</button>
+                <button class="btn btn-rec btn-sm" id="btnRecordSolo3DLoop" title="Record a transparent WebM VP9 video in a seamless loop">🎬 Record 3D Loop</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-card-header">
+                <span class="panel-title">🧊 Real-Time 3D Scene (WebGL Chrome)</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.enabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="hint-box">Real WebGL 3D engine with hardware Z-Buffer: orbital phrases sweep <strong>in front of and behind</strong> your 3D text. Hold <strong>Alt + drag</strong> (or switch to 🎥 3D Cam) to orbit the camera.</div>
+              <div class="toggle-row">
+                <span>Hide flat 2D title (use 3D only)</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.hide2DText" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field-row">
+                <button class="btn btn-accent btn-sm" id="btnMutate3D">🎲 Mutate 3D Scene</button>
+                <button class="btn btn-sm" id="btnReset3DCam">↺ Center Camera</button>
+              </div>
+            </div>
+
+            <div class="panel-card" id="hero3dCard">
+              <div class="panel-card-header">
+                <span class="panel-title">Extruded 3D Hero Text</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.heroEnabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>Use Main Title (from Text tab)</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.heroUseMainTitle" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <span class="field-head">Custom 3D Text (when toggle above is off)</span>
+                <textarea class="textarea" data-path="scene3d.heroText" placeholder="YOUR NAME&#10;STARTING SOON"></textarea>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">3D Font</span>
+                  <select class="select" id="selHero3DFont" data-path="scene3d.heroFont"></select>
+                </div>
+                <div class="field">
+                  <span class="field-head">HDRI Material</span>
+                  <select class="select" data-path="scene3d.heroMaterial">
+                    <option value="studio-chrome">Studio Chrome (Silver)</option>
+                    <option value="amethyst-violet">Amethyst Chrome (GOAT)</option>
+                    <option value="oil-slick">Oil-Slick Holographic</option>
+                    <option value="bubble-magenta">Bubble Magenta Chrome</option>
+                    <option value="liquid-gold">Liquid Gold Arena</option>
+                    <option value="ice-glass">Liquid Ice Glass</option>
+                    <option value="cyber-neon">Cyber Neon Chrome</option>
+                    <option value="tinted-metal">Tinted Metallic Color</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">3D Choreography</span>
+                  <select class="select" data-path="scene3d.heroMotion">
+                    <option value="orbit-drift">Fluid C4D Orbit Drift</option>
+                    <option value="spin-360">Continuous 360° Spin</option>
+                    <option value="wave-3d">Liquid 3D Wave</option>
+                    <option value="corkscrew">Helical 3D Twist</option>
+                    <option value="barrel-roll">Free 3D Tumble</option>
+                    <option value="slam-bounce">Rhythmic Slam Bounce</option>
+                    <option value="float3d">Gentle 3D Float</option>
+                    <option value="dramatic">Dramatic Sweep</option>
+                    <option value="pendulum">Classic Pendulum</option>
+                    <option value="static">Static (Camera Only)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Tint Color</span>
+                  <input type="color" class="color-well" data-path="scene3d.heroTint" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>3D Scale</span><span class="field-val" data-val="scene3d.heroScale">1.18</span></div>
+                  <input type="range" min="0.4" max="2.2" step="0.02" data-path="scene3d.heroScale" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Z Extrusion</span><span class="field-val" data-val="scene3d.heroDepth">0.52</span></div>
+                  <input type="range" min="0.06" max="1.4" step="0.02" data-path="scene3d.heroDepth" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Chrome Bevel</span><span class="field-val" data-val="scene3d.heroBevel">0.82</span></div>
+                  <input type="range" min="0" max="1.6" step="0.04" data-path="scene3d.heroBevel" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Motion Speed</span><span class="field-val" data-val="scene3d.heroMotionSpeed">0.85</span></div>
+                  <input type="range" min="0" max="3" step="0.05" data-path="scene3d.heroMotionSpeed" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>3D Bend</span><span class="field-val" data-val="scene3d.heroBend">0.08</span></div>
+                  <input type="range" min="-0.6" max="0.6" step="0.02" data-path="scene3d.heroBend" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>3D Wave</span><span class="field-val" data-val="scene3d.heroWave">0</span></div>
+                  <input type="range" min="0" max="1.2" step="0.04" data-path="scene3d.heroWave" />
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <div class="field-head"><span>Rot X</span><span class="field-val" data-val="scene3d.heroRotX">6°</span></div>
+                  <input type="range" min="-60" max="60" step="1" data-path="scene3d.heroRotX" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Rot Y</span><span class="field-val" data-val="scene3d.heroRotY">-10°</span></div>
+                  <input type="range" min="-80" max="80" step="1" data-path="scene3d.heroRotY" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Rot Z</span><span class="field-val" data-val="scene3d.heroRotZ">-4°</span></div>
+                  <input type="range" min="-45" max="45" step="1" data-path="scene3d.heroRotZ" data-suffix="°" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">🌀 3D Orbital Phrases (Up to 3 Orbits)</span>
+              <div class="orbit-tabs" id="orbitTabs">
+                <button class="orbit-tab-btn active" data-orbit-idx="0"><span class="orbit-dot" id="orbitDot0"></span>Orbit 1</button>
+                <button class="orbit-tab-btn" data-orbit-idx="1"><span class="orbit-dot" id="orbitDot1"></span>Orbit 2</button>
+                <button class="orbit-tab-btn" data-orbit-idx="2"><span class="orbit-dot" id="orbitDot2"></span>Orbit 3</button>
+              </div>
+              <div class="toggle-row">
+                <span id="orbitActiveLabel">Enable Orbit 1</span>
+                <label class="switch"><input type="checkbox" data-orbit-field="enabled" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <span class="field-head">Orbiting 3D Phrase</span>
+                <input class="input" data-orbit-field="text" placeholder="STARTING SOON  •  STAND BY  •  " />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">3D Geometry</span>
+                  <select class="select" data-orbit-field="mode">
+                    <option value="ring">3D Orbital Ring</option>
+                    <option value="double-ring">Crossed Double Ring</option>
+                    <option value="helix">3D Spiral / DNA Helix</option>
+                    <option value="halo">Flat Saturn Halo</option>
+                    <option value="wave-ribbon">3D Wave Ribbon</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Orbit Material</span>
+                  <select class="select" data-orbit-field="material">
+                    <option value="studio-chrome">Studio Chrome</option>
+                    <option value="amethyst-violet">Amethyst Chrome</option>
+                    <option value="oil-slick">Oil-Slick Holo</option>
+                    <option value="bubble-magenta">Bubble Magenta</option>
+                    <option value="liquid-gold">Liquid Gold</option>
+                    <option value="ice-glass">Liquid Glass</option>
+                    <option value="cyber-neon">Cyber Neon</option>
+                    <option value="tinted-metal">Tinted Metal</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Orbit Font</span>
+                  <select class="select" id="selOrbit3DFont" data-orbit-field="font"></select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Tint Color</span>
+                  <input type="color" class="color-well" data-orbit-field="tint" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Radius X</span><span class="field-val" data-orbit-val="radiusX">1.55</span></div>
+                  <input type="range" min="0.7" max="4.0" step="0.05" data-orbit-field="radiusX" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Radius Z (Depth)</span><span class="field-val" data-orbit-val="radiusZ">1.28</span></div>
+                  <input type="range" min="0.5" max="4.0" step="0.05" data-orbit-field="radiusZ" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Band Height</span><span class="field-val" data-orbit-val="bandHeight">0.54</span></div>
+                  <input type="range" min="0.16" max="1.2" step="0.02" data-orbit-field="bandHeight" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>3D Thickness</span><span class="field-val" data-orbit-val="depth">0.09</span></div>
+                  <input type="range" min="0" max="0.28" step="0.01" data-orbit-field="depth" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Spin Speed</span><span class="field-val" data-orbit-val="speed">0.85</span></div>
+                  <input type="range" min="-3" max="3" step="0.05" data-orbit-field="speed" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Repeats</span><span class="field-val" data-orbit-val="repeat">2</span></div>
+                  <input type="range" min="1" max="6" step="1" data-orbit-field="repeat" />
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <div class="field-head"><span>Pitch X</span><span class="field-val" data-orbit-val="tiltX">24°</span></div>
+                  <input type="range" min="-90" max="90" step="1" data-orbit-field="tiltX" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Yaw Y</span><span class="field-val" data-orbit-val="tiltY">14°</span></div>
+                  <input type="range" min="-90" max="90" step="1" data-orbit-field="tiltY" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Roll Z</span><span class="field-val" data-orbit-val="tiltZ">-52°</span></div>
+                  <input type="range" min="-90" max="90" step="1" data-orbit-field="tiltZ" data-suffix="°" />
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-head"><span>Vertical Offset Y</span><span class="field-val" data-orbit-val="offsetY">0</span></div>
+                <input type="range" min="-1.8" max="1.8" step="0.05" data-orbit-field="offsetY" />
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">💎 3D Sculptures &amp; Props</span>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">3D Object</span>
+                  <select class="select" data-path="scene3d.propType">
+                    <option value="none">None (3D Text Only)</option>
+                    <option value="glass-star-3d">3D Liquid Glass Star ✦</option>
+                    <option value="torus-knot">3D Chrome Torus Knot</option>
+                    <option value="chrome-spheres">3D Mercury Spheres</option>
+                    <option value="cyber-rings">3D Gyroscope Rings</option>
+                    <option value="crystal-shards">3D Crystal Shards</option>
+                    <option value="voxels-3d">3D Metallic Voxel Cubes</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Prop Material</span>
+                  <select class="select" data-path="scene3d.propMaterial">
+                    <option value="studio-chrome">Studio Chrome</option>
+                    <option value="amethyst-violet">Amethyst Chrome</option>
+                    <option value="oil-slick">Oil-Slick Holo</option>
+                    <option value="bubble-magenta">Bubble Magenta</option>
+                    <option value="liquid-gold">Liquid Gold</option>
+                    <option value="ice-glass">Liquid Glass</option>
+                    <option value="cyber-neon">Cyber Neon</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <div class="field-head"><span>Count</span><span class="field-val" data-val="scene3d.propCount">1</span></div>
+                  <input type="range" min="1" max="12" step="1" data-path="scene3d.propCount" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Scale</span><span class="field-val" data-val="scene3d.propScale">1.0</span></div>
+                  <input type="range" min="0.3" max="2.5" step="0.05" data-path="scene3d.propScale" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Speed</span><span class="field-val" data-val="scene3d.propSpeed">0.8</span></div>
+                  <input type="range" min="0" max="3" step="0.05" data-path="scene3d.propSpeed" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">🎥 Camera &amp; Studio HDRI Lighting</span>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Camera FOV</span><span class="field-val" data-val="scene3d.cameraFov">42°</span></div>
+                  <input type="range" min="22" max="80" step="1" data-path="scene3d.cameraFov" data-suffix="°" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Z Distance</span><span class="field-val" data-val="scene3d.cameraDist">6.2</span></div>
+                  <input type="range" min="3.2" max="11" step="0.1" data-path="scene3d.cameraDist" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>HDRI Speed</span><span class="field-val" data-val="scene3d.envSpeed">0.9</span></div>
+                  <input type="range" min="0" max="3" step="0.05" data-path="scene3d.envSpeed" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Specular</span><span class="field-val" data-val="scene3d.specular">0.95</span></div>
+                  <input type="range" min="0.2" max="1.8" step="0.05" data-path="scene3d.specular" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Chrome Contrast</span><span class="field-val" data-val="scene3d.contrast">0.88</span></div>
+                  <input type="range" min="0.1" max="1.8" step="0.05" data-path="scene3d.contrast" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Back Shading</span><span class="field-val" data-val="scene3d.backDarken">0.82</span></div>
+                  <input type="range" min="0" max="1" step="0.05" data-path="scene3d.backDarken" />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Smooth Auto-Orbit Camera</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.cameraAutoOrbit" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="toggle-row">
+                <span>Drag Canvas to Orbit Camera</span>
+                <label class="switch"><input type="checkbox" data-path="scene3d.cameraDragOrbit" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 10: BROADCAST LAYOUT COMPOSER ("ANCHOR + CARTRIDGE") -->
+          <div class="tab-pane" id="pane-layout">
+            <div class="panel-card cartridge-lock-card">
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:700; font-size:12px; color:#86efac;">🔒 Cartridge Mode (Fixed Frame)</div>
+                  <div style="font-size:10.5px; color:var(--text-1); margin-top:2px;">Keeps your Layout frame, side panel, and channel details locked when switching themes or games.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="chkLockLayout" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">📐 Broadcast Layout &amp; OBS Transparency</span>
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:700; font-size:12px;">🏁 Global Transparent Background (OBS Alpha)</div>
+                  <div style="font-size:10px; color:var(--text-2);">Makes the outer canvas 100% transparent so you can layer your 3D or frame directly over gameplay or Blender in OBS.</div>
+                </div>
+                <label class="switch"><input type="checkbox" data-path="layout.transparentBg" /><span class="switch-slider"></span></label>
+              </div>
+              <div class="field">
+                <span class="field-head">Layout Architecture (7 Modes)</span>
+                <select class="select" data-path="layout.mode">
+                  <option value="none">Full Canvas (No Frame)</option>
+                  <option value="magazine">Editorial Magazine Cover (Barcode + Open Panel)</option>
+                  <option value="pvm-studio">Sony PVM Monitor Rack (Retro CRT)</option>
+                  <option value="nordi-os">Retro OS 2099 (Desktop + Windows + Radio)</option>
+                  <option value="glass-museum">Museum Liquid Glass (Floating Glass Panel)</option>
+                  <option value="arcade-kiosk">Shibuya Arcade Kiosk (Neon Marquee)</option>
+                  <option value="cinema-dock">Clean Floating Side Dock (Universal)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Side Panel Position</span>
+                  <select class="select" data-path="layout.chatSide">
+                    <option value="right">Right</option>
+                    <option value="left">Left</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="field-head">Skin / Finish</span>
+                  <select class="select" data-path="layout.skin">
+                    <option value="auto">Auto (Match Theme)</option>
+                    <option value="obsidian">Obsidian Dark</option>
+                    <option value="paper">Editorial Paper Light</option>
+                    <option value="cyber">Cyber Neon</option>
+                    <option value="retro98">Classic Retro 98</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <div class="field-head"><span>Side Panel Width</span><span class="field-val" data-val="layout.chatWidthPct">32%</span></div>
+                  <input type="range" min="22" max="45" step="1" data-path="layout.chatWidthPct" data-suffix="%" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Panel Opacity</span><span class="field-val" data-val="layout.chatDimOpacity">0.72</span></div>
+                  <input type="range" min="0.1" max="0.96" step="0.02" data-path="layout.chatDimOpacity" />
+                </div>
+              </div>
+              <div class="field-row-3">
+                <div class="field">
+                  <div class="field-head"><span>Padding</span><span class="field-val" data-val="layout.padding">26</span></div>
+                  <input type="range" min="8" max="64" step="2" data-path="layout.padding" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Radius</span><span class="field-val" data-val="layout.radius">14</span></div>
+                  <input type="range" min="0" max="32" step="2" data-path="layout.radius" data-suffix="px" />
+                </div>
+                <div class="field">
+                  <div class="field-head"><span>Border</span><span class="field-val" data-val="layout.borderWidth">2</span></div>
+                  <input type="range" min="1" max="6" step="0.5" data-path="layout.borderWidth" data-suffix="px" />
+                </div>
+              </div>
+              <div class="toggle-row">
+                <span>Auto-center 2D/3D visual inside stage</span>
+                <label class="switch"><input type="checkbox" data-path="layout.centerVisualInStage" /><span class="switch-slider"></span></label>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <span class="panel-title">🏷️ Broadcast Details (Today's Cartridge)</span>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Channel Name</span>
+                  <input class="input" data-path="layout.channelName" placeholder="YOUR CHANNEL" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Issue / Tag</span>
+                  <input class="input" data-path="layout.editionTag" placeholder="#042" />
+                </div>
+              </div>
+              <div class="field">
+                <span class="field-head">Stream Title / Game</span>
+                <input class="input" data-path="layout.gameTitle" placeholder="e.g. TEKKEN 8 / LATE NIGHT STREAM" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <span class="field-head">Music / Radio</span>
+                  <input class="input" data-path="layout.musicTitle" placeholder="Standby Radio • Mix" />
+                </div>
+                <div class="field">
+                  <span class="field-head">Side Panel Header</span>
+                  <input class="input" data-path="layout.chatTitle" placeholder="PROGRAM // NOTES" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- VIDEO RECORDING MODAL -->
+  <div class="modal-backdrop" id="recordModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🎬 Export / Record Intro Video</h2>
+        <button class="btn btn-icon btn-sm" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint-box">
+          Records the canvas directly at full resolution (<strong><span id="modalResLabel">1920×1080</span></strong>). The <strong>WebM VP9</strong> codec preserves <strong>Alpha Transparency</strong> when Solo 3D or Global Transparent Background is active — ready for OBS Media Source (with <em>Loop</em> checked), Premiere, After Effects, or DaVinci.
+        </div>
+        <div class="field">
+          <span class="field-head">Format &amp; Codec</span>
+          <select class="select" id="recFormat"></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <span class="field-head">Auto Duration</span>
+            <select class="select" id="recDuration">
+              <option value="4">4 seconds (Fast loop)</option>
+              <option value="6">6 seconds (Snappy loop)</option>
+              <option value="8">8 seconds (Ideal 3D loop)</option>
+              <option value="10">10 seconds (Short loop)</option>
+              <option value="12">12 seconds (Smooth loop)</option>
+              <option value="15" selected>15 seconds (Recommended)</option>
+              <option value="30">30 seconds (Long standby)</option>
+              <option value="60">60 seconds (1 minute)</option>
+              <option value="0">Manual (Stop anytime)</option>
+            </select>
+          </div>
+          <div class="field">
+            <span class="field-head">Recording FPS</span>
+            <select class="select" id="recFps">
+              <option value="60" selected>60 FPS (Smooth)</option>
+              <option value="30">30 FPS (Light)</option>
+              <option value="24">24 FPS (Cinema)</option>
+              <option value="12">12 FPS (Stop-Motion)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-head">Quality / Bitrate</span>
+          <select class="select" id="recBitrate">
+            <option value="8">Standard (8 Mbps)</option>
+            <option value="16" selected>High Quality (16 Mbps)</option>
+            <option value="26">Ultra Master (26 Mbps)</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>🔁 Seamless 3D Loop (resets to t=0 &amp; syncs exact cycles)</span>
+          <label class="switch"><input type="checkbox" id="recSeamlessLoop" /><span class="switch-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span>Include uploaded audio track (if playing)</span>
+          <label class="switch"><input type="checkbox" id="recIncludeAudio" checked /><span class="switch-slider"></span></label>
+        </div>
+
+        <div id="recProgressBox" style="display:none; flex-direction:column; gap:6px; margin-top:4px;">
+          <div class="field-head">
+            <span id="recStatusLabel">Recording video...</span>
+            <span class="field-val" id="recTimeLabel">0.0s</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="recProgressFill"></div></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelModal">Close</button>
+        <button class="btn btn-rec" id="btnStartStopRec">● Start Recording</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/presets.js"></script>
+  <script src="js/engine3d.js"></script>
+  <script src="js/layouts.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/exporter.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/gizmo.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
